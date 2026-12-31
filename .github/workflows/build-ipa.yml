@@ -1,0 +1,15 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ipa]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    uses: ./.github/workflows/ios-compile.yml
+    with:
+      archive_only: true
