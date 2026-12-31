@@ -288,7 +288,7 @@ OpenAI 官方登录（`openai-siwc`）由 `app/assets/engine/auth/siwc/provider.
 |---|---|---|
 | **通用 CI 与准入** | `ci.yml`、`pr-gate.yml`、`goldens.yml` | PR 按路径筛选 / `main` 全量验证（含文档卫生门禁，看 `CI OK`）、自动关闭外部 PR、手动渲染 golden |
 | **Android 运行时与发布** | `runtime.yml`、`tawcroot-compat.yml`、`release-apk.yml`、`phone-delay-benchmark.yml` | rootfs 运行时构建、tawcroot 兼容检查、手动发版 APK、手机操控延迟基准 |
-| **iOS 真机打包** | `build-ipa.yml` | 推送到 `ipa` 分支或手动运行 Build iOS IPA，复用 `ios-compile.yml` 的 `archive_only` 模式。未签名包保存在 `ios-unsigned-ipa` 构建产物中，保留 14 天。 |
+| **iOS 真机打包** | `build-ipa.yml` | 推送到 `ipa` 分支或手动运行 Build iOS IPA，复用 `ios-compile.yml` 的 `archive_only` 模式。在 Intel Mac 上交叉编译 iPhone ARM64 真机包。未签名包保存在 `ios-unsigned-ipa` 构建产物中，保留 14 天。 |
 | **iOS 验证** | `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 模拟器/未签名 IPA 与嵌入式引擎回归、iSH guest 策略与构建、iOS UI 巡检 |
 | **HarmonyOS 构建** | `ohos-compile.yml`、`ohos-hap.yml`、`ohos-release-dispatch.yml` | macOS 编译 Dart AOT 产物（监听 `main`/`ohos/**` 等）、公开未签名 HAP 组装、发版派发 |
 | **macOS 桌面端构建** | `desktop-macos.yml` | macos-26 上打两种芯片的 `.dmg`，安装 Apple 芯片那份并走查（主机启动、红绿灯、全屏、关窗与退出），截图存产物；推 `macos/**` 分支也会触发 |
