@@ -31,6 +31,18 @@ PRELOAD_AFTER = PRELOAD_BEFORE + "await import('../ios/storage/preload.mjs');\n"
 APP_EXEC_PRELOAD = "await import('./local-web-preload.mjs');\n"
 # Keep platform diagnostics local to the iOS output; each exact edit must match once.
 DIAGNOSTIC_EDITS = {
+    'runtime/ohos/plugins/archive.mjs': (
+        ('插件归档内置 node_modules，无法核对锁定依赖；请发布不含内置依赖的纯 JS 包。',
+         '插件归档内置 node_modules，无法核对锁定依赖；请导入不含内置依赖的纯 JS 包。'),
+        ('插件包含原生 addon、binding.gyp 或 WebAssembly；鸿蒙本机仅支持纯 JS 包。',
+         '插件包含原生 addon、binding.gyp 或 WebAssembly；iOS 本机仅支持纯 JS 包。'),
+        ('插件文件包含 ELF、Mach-O、PE 或 WebAssembly 二进制；鸿蒙本机仅支持纯 JS 包。',
+         '插件文件包含 ELF、Mach-O、PE 或 WebAssembly 二进制；iOS 本机仅支持纯 JS 包。'),
+        ('插件需要 node-gyp 原生构建，鸿蒙本机仅支持纯 JS 包。',
+         '插件需要 node-gyp 原生构建，iOS 本机仅支持纯 JS 包。'),
+        ('插件需要安装生命周期脚本；鸿蒙本机不会运行这些脚本，请使用预构建的纯 JS 包。',
+         '插件需要安装生命周期脚本；iOS 本机不会运行这些脚本，请使用预构建的纯 JS 包。'),
+    ),
     'runtime/ohos/process/rg.mjs': (
         ('鸿蒙本机尚不支持', 'iOS 本机尚不支持'),
     ),
@@ -101,6 +113,8 @@ DIAGNOSTIC_EDITS = {
     ),
     'node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js': (
         ('鸿蒙本机不支持安装、更新或卸载插件包', 'iOS 本机不支持安装、更新或卸载插件包'),
+        ('process.platform === "openharmony" && parsed.kind !== "registry"',
+         'process.platform === "openharmony" && parsed.kind !== "registry" && !ohosPluginPackages()?.accepts(spec)'),
     ),
     'node_modules/@deepseek-ai/dsh-plugin-manager/lib/types/operations.js': (
         ('鸿蒙本机不支持安装、更新或卸载插件包', 'iOS 本机不支持安装、更新或卸载插件包'),
@@ -271,6 +285,13 @@ def specialize(expanded, out, composer):
     if preload.count(APP_EXEC_PRELOAD) != 1:
         raise ValueError('iOS local profile preload differs from the shared input')
     preload = preload.replace(APP_EXEC_PRELOAD, '')
+    plugin_preload = "await import('./plugins/preload.mjs');\n"
+    if preload.count(plugin_preload) != 1:
+        raise ValueError('iOS plugin preload differs from the shared input')
+    preload = preload.replace(plugin_preload, plugin_preload + "await import('../ios/plugins/preload.mjs');\n")
+    for name in ('backend.mjs', 'preload.mjs'):
+        path = 'runtime/ios/plugins/' + name
+        relocation[path] = (Path(__file__).resolve().parents[2] / path).read_bytes()
     guest_preload = (Path(__file__).with_name('guest-preload.js.txt')).read_text()
     guest_boot = preload.replace(PRELOAD_BEFORE, PRELOAD_AFTER + guest_preload)
     preload = preload.replace(PRELOAD_BEFORE, PRELOAD_AFTER).encode()

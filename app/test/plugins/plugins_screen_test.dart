@@ -43,14 +43,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('local import is offered only for a writable Android local engine', (tester) async {
+  testWidgets('local import is offered only for writable Android and iOS local engines', (tester) async {
     usePhoneView(tester);
     for (final (os, kind, safe, visible) in [
       ('android', HostKind.local, false, true),
       ('android', HostKind.local, true, false),
       ('android', HostKind.ssh, false, false),
       ('ohos', HostKind.local, false, false),
-      ('ios', HostKind.local, false, false),
+      ('ios', HostKind.local, false, true),
+      ('ios', HostKind.local, true, false),
+      ('ios', HostKind.ssh, false, false),
     ]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(

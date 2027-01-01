@@ -34,16 +34,17 @@ This release was built from commit `04268b81b71e5a7b35b2187543850ccffa8c478b`. L
 - An unsigned RC1 IPA verified for package structure and version, with a SHA-256 checksum file.
 - A Chinese-first fork homepage and Chinese release titles and notes, with downloads pointing to this repository.
 
-## Next version: local plugin import on iOS
+## 2.3.4: local plugin import on iOS and Android RC1
 
-**A priority for the next version; not implemented or included in the current IPA.** The existing local `.tgz` import entry is restricted to the Android local engine. It is not currently available on iOS.
+The source now includes local `.tgz` plugin import on iOS and an Android ARM64 build workflow. Both bundle dsh `0.4.0-rc.1`. The older `2.3.3` IPA above does not include this feature; use the attachments of the corresponding new release.
 
 - An “Import local plugin” action in iOS plugin management, using the system Files picker.
 - Initial support for `.tgz` packages produced by `npm pack`, showing the package name, version, and destination before confirmation and installation into the local engine.
 - Clear errors for invalid packages, incompatible plugins, and installation failures; a refreshed plugin list after success, with existing enable, disable, and uninstall operations.
-- Verification of iOS file access, persistent sandbox storage, and engine loading, followed by physical-device import and restart tests before release.
+- iOS supports pure JS packages without native extensions or installation scripts. Dependencies not included with the plugin require network access to an npm registry. The archive limit is 32 MiB.
+- Files persist in application data; installation, activation, removal, rollback, and restart recovery use the existing engine transaction backend. Automated regression tests are included; physical-device testing has not been performed.
 
-Support for `.zip` files, arbitrary directories, or plugins requiring additional native binaries is not currently promised. Chinese release notes will document compatibility based on implementation and testing.
+Importing `.zip` files, arbitrary directories, or packages with additional native binaries is unsupported. Android retains its existing plugin installer. APKs use this fork's own signing key, which differs from upstream.
 
 ## Build it yourself
 

@@ -257,6 +257,8 @@ OpenAI 官方登录（`openai-siwc`）由 `app/assets/engine/auth/siwc/provider.
 
 插件包管理的引擎侧改动集中在 `runtime/patches/dsh-plugin-manager.diff`。更新在修改 profile 前重新核对已安装版本，并保留锁内的最终 bundle 选择；取消在恢复文件前确认本次启动的进程组已停止，无法确认时保留运行记录并返回失败。
 
+iOS 本地插件入口位于 `app/lib/ui/plugins/plugins_screen.dart`，复用 `LocalPluginArchive` 将 `.tgz` 持久化到本机 profile，传给引擎的路径使用 `LocalPaths.noGuest` 对应的沙盒物理路径。`runtime/ios/plugins/backend.mjs` 把当前 profile 导入目录内的归档映射成操作私有的内存 npm 数据源，依赖仍由注册表提供；实际解包、完整性校验、依赖解析、发布和回滚复用 `runtime/ohos/plugins/`。`tooling/ios/specialize-runtime.py` 仅为 iOS 打包该后端并接入预加载，不更改鸿蒙安装范围。只接受纯 JS 包，不运行安装脚本。验证：`DSH_PREFIX=<已展开引擎的 files 目录> node --test runtime/tests/ios/local-plugin-import.test.mjs`，以及 Flutter 的 `test/plugins/local_plugin_archive_test.dart`、`test/plugins/plugins_screen_test.dart`。
+
 这条垂线的定向验证需要准备好的 `DSH_PREFIX` 和真实 `PNPM_BIN`：`node --expose-internals --test runtime/tests/plugin-update-*.test.mjs` 通过私有 registry 驱动真实包安装与 Loader/HMR；`runtime/tests/plugin-manager-cancel-tree-confirmation/run.py --prefix <runtime> --out <evidence>` 使用真实 Token、Connection、Gateway 与操作服务，但包管理进程是受控测试程序，用于验证取消、恢复和进程组边界。
 
 ## 4. 架构护栏、生成链与 CI 分工

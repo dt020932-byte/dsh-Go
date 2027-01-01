@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
+import '../../runtime/local_paths.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
@@ -119,13 +120,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     final mux = host.client.mux;
     final generation = mux.generation;
     final ready = mux.lastReadyGenerationNumber;
-    final direct = ref.read(localRuntimeProvider).status.directEngineActive;
+    final direct = LocalPaths.noGuest || ref.read(localRuntimeProvider).status.directEngineActive;
     bool currentHost() =>
         mounted &&
         identical(host, ref.read(pluginHostProvider)) &&
         mux.generation == generation &&
         mux.lastReadyGenerationNumber == ready &&
-        ref.read(localRuntimeProvider).status.directEngineActive == direct;
+        (LocalPaths.noGuest || ref.read(localRuntimeProvider).status.directEngineActive) == direct;
 
     setState(() => _importing = true);
     LocalPluginArchive? archive;
@@ -216,7 +217,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   Widget _page(BuildContext context, L10n l10n, PluginHost? host) {
     final importHost =
         _tab == PluginsTab.installed &&
-            ref.watch(operatingSystemProvider) == 'android' &&
+            const {'android', 'ios'}.contains(ref.watch(operatingSystemProvider)) &&
             (host?.isLocal ?? false) &&
             (host?.canInstall ?? false)
         ? host
