@@ -20,6 +20,7 @@ jobs:
       FLUTTER_VERSION: 3.47.7
       DSH_VERSION: 0.4.0-rc.1
       DSH_TEST_FONT_DIR: /usr/share/fonts/opentype/noto
+      TERMUX_REPO: https://mirrors.sau.edu.cn/termux/apt/termux-main
       GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.vfs.watch=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
