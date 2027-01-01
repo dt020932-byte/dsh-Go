@@ -495,7 +495,21 @@ jobs:
       - name: Verify local archive import
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         working-directory: app
-        run: flutter test test/plugins/local_plugin_archive_test.dart
+        env:
+          DSH_TEST_FONT_DIR: ${{ runner.temp }}/test-fonts
+        run: |
+          mkdir -p "$DSH_TEST_FONT_DIR"
+          for style in Light Regular Bold; do
+            curl -fsSL --retry 3 -o "$DSH_TEST_FONT_DIR/NotoSansCJK-$style.ttc" \
+              "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTC/NotoSansCJK-$style.ttc"
+          done
+          (cd "$DSH_TEST_FONT_DIR" && shasum -a 256 -c <<'CHECKSUMS'
+          872def437cf8b9c41bf1736da891e34a8c25b764c0c4a51418d3745570660f42  NotoSansCJK-Light.ttc
+          b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a  NotoSansCJK-Regular.ttc
+          faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb  NotoSansCJK-Bold.ttc
+          CHECKSUMS
+          )
+          flutter test test/plugins/local_plugin_archive_test.dart
 
       # The regression runs only on this arm64 runner's simulator, so it builds only arm64.
       # Full runs, and the compile job on main, still build both simulator architectures.
