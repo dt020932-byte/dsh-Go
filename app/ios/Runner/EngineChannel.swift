@@ -415,7 +415,7 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
         self.failures += 1
         // Sockets don't always survive a long suspension. When the listener is gone and
         // the person is looking at the app, the only way back is a new run.
-        if code == "ios_lifecycle_unavailable", self.foreground, self.failures >= 2 {
+        if code == "ios_lifecycle_unavailable", self.foreground, self.acknowledged >= 0, self.failures >= 2 {
           self.lostServer()
           return
         }

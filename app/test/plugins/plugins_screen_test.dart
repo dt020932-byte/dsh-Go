@@ -69,6 +69,28 @@ void main() {
     }
   });
 
+  testWidgets('iOS local import stays discoverable while the engine is disconnected', (tester) async {
+    usePhoneView(tester);
+    await tester.pumpWidget(
+      testApp(
+        const PluginsScreen(),
+        overrides: [
+          ...pluginOverrides(null),
+          operatingSystemProvider.overrideWithValue('ios'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.text('从本地导入'),
+        matching: find.byWidgetPredicate((widget) => widget is TextButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('连上引擎后管理插件'), findsWidgets);
+  });
+
   testWidgets('all build packages and the permission warning can be read on a short screen', (tester) async {
     const request = PluginInstallRequest(name: 'offline-only', spec: '/imports/package.tgz', localArchive: true);
     final builds = [for (var i = 1; i <= 8; i++) 'native-dependency-$i'];

@@ -215,6 +215,11 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   }
 
   Widget _page(BuildContext context, L10n l10n, PluginHost? host) {
+    final offlineLocalImport =
+        _tab == PluginsTab.installed &&
+        ref.watch(operatingSystemProvider) == 'ios' &&
+        host == null &&
+        ref.watch(activeHostProvider).isLocal;
     final importHost =
         _tab == PluginsTab.installed &&
             const {'android', 'ios'}.contains(ref.watch(operatingSystemProvider)) &&
@@ -247,16 +252,23 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
             ),
           ),
         ),
-        if (importHost != null)
+        if (importHost != null || offlineLocalImport)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: _importing ? null : () => unawaited(_importLocal(importHost)),
-                  icon: const Icon(AppIcons.folderOpen, size: 18),
-                  label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsImportLocal),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _importing || importHost == null ? null : () => unawaited(_importLocal(importHost)),
+                      icon: const Icon(AppIcons.folderOpen, size: 18),
+                      label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsImportLocal),
+                    ),
+                    if (importHost == null)
+                      Text(l10n.pluginsConnectToManage, style: Theme.of(context).textTheme.bodySmall),
+                  ],
                 ),
               ),
             ),

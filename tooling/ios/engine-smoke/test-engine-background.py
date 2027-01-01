@@ -71,7 +71,11 @@ fixture = r'''
         failedProbes += 1
         if failedProbes == 2 { allowServer() }
       }
-    }, lostServer: { restarts += 1; allowServer() })
+    }, lostServer: {
+      precondition(lifecycle.status()["acknowledgedRevision"] != nil, "initial startup must not restart before readiness")
+      restarts += 1
+      allowServer()
+    })
     func phase(_ name: String, _ change: () -> Void) throws {
       queue.sync(execute: change)
       let deadline = Date().addingTimeInterval(25)
