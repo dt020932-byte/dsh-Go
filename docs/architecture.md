@@ -261,6 +261,8 @@ iOS 本地插件入口位于 `app/lib/ui/plugins/plugins_screen.dart`，复用 `
 
 这条垂线的定向验证需要准备好的 `DSH_PREFIX` 和真实 `PNPM_BIN`：`node --expose-internals --test runtime/tests/plugin-update-*.test.mjs` 通过私有 registry 驱动真实包安装与 Loader/HMR；`runtime/tests/plugin-manager-cancel-tree-confirmation/run.py --prefix <runtime> --out <evidence>` 使用真实 Token、Connection、Gateway 与操作服务，但包管理进程是受控测试程序，用于验证取消、恢复和进程组边界。
 
+Fork 的双端 Alpha 构建通过 `app/pubspec.yaml` 与 `app/lib/state/app_info.dart` 统一应用内版本。Android 工作流使用可覆盖的 `TERMUX_REPO` 镜像获取原 SHA-256 锁定的运行时依赖；iOS 归档保留数字系统版本，通过 `DSH_APP_VERSION` 注入完整预发行版本，并写入 `DSHAppVersion` 元数据。
+
 ## 4. 架构护栏、生成链与 CI 分工
 
 ### 4.1 六条架构硬护栏

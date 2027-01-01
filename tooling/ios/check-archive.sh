@@ -16,14 +16,18 @@ bash tooling/ios/build-phone-self-runner.sh || { fail 'phone native library prep
 
 archive="$RUNNER_TEMP/Runner.xcarchive"
 log="$(mktemp)"
-(cd app && flutter build ios --release --no-codesign --config-only) >"$log" 2>&1 || {
+app_version=$(sed -n 's/^version: \(.*\)/\1/p' app/pubspec.yaml)
+build_name=${app_version%%+*}
+build_name=${build_name%%-*}
+(cd app && flutter build ios --release --no-codesign --config-only \
+  --build-name "$build_name" "--dart-define=DSH_APP_VERSION=$app_version") >"$log" 2>&1 || {
   tail -20 "$log"
   fail "flutter couldn't write the configuration: $(tail -3 "$log")"
   exit 1
 }
 xcodebuild archive -workspace app/ios/Runner.xcworkspace -scheme Runner -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$archive" \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO >"$log" 2>&1
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DSH_APP_VERSION="$app_version" >"$log" 2>&1
 status=$?
 tail -5 "$log"
 if [ "$status" -ne 0 ]; then
