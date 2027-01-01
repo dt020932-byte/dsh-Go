@@ -1,31 +1,32 @@
-# DSH-Go · Personal iOS Builds
+# DSH-Go · Personal iOS / Android Builds
 
 [简体中文](README.md) · [English](README.en.md)
 
-[dt020932-byte/dsh-Go](https://github.com/dt020932-byte/dsh-Go) is an independently maintained fork currently focused on unsigned iOS builds with **dsh `0.4.0-rc.1`** and a reusable GitHub Actions build workflow.
+[dt020932-byte/dsh-Go](https://github.com/dt020932-byte/dsh-Go) is an independently maintained fork providing unsigned iOS builds, Android ARM64 APKs with **dsh `0.4.0-rc.1`**, and reusable GitHub Actions workflows. This Alpha test release adds local plugin import on iOS.
 
 It is based on [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go), with the engine from [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The existing client and engine features were developed by their upstream authors and contributors. This fork currently maintains iOS builds, artifact verification, and Chinese release documentation. Original attribution, licenses, and third-party notices are retained.
 
 ## Download and install
 
-- [iOS RC1 prerelease and assets](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.4.0-rc.1-ios)
+- [0.0.1-alpha.1 test release and assets for both platforms](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.0.1-alpha.1)
 - [All releases in this fork](https://github.com/dt020932-byte/dsh-Go/releases)
-- [Successful IPA build](https://github.com/dt020932-byte/dsh-Go/actions/runs/52913160690)
+- [iOS builds](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-ipa.yml) · [Android builds](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-apk.yml)
 
-Current package: `DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa`, accompanied by a `.sha256` checksum file.
+Packages: `DSH-Go-0.0.1-alpha.1-ios-unsigned.ipa` and `DSH-Go-0.0.1-alpha.1-android-arm64.apk`, accompanied by a shared `SHA256SUMS` file.
 
-- App version: `2.3.3`, build `1`; bundled engine: dsh `0.4.0-rc.1`.
+- App version: `0.0.1-alpha.1` (Alpha test release); bundled engine: dsh `0.4.0-rc.1`.
 - Device requirement: ARM64 iPhone running iOS `15.0` or later.
 - The IPA is unsigned and requires your own signing method before installation.
-- The IPA structure, ARM64 executable, engine version, and runtime file hashes have been checked. Installation and functionality have not been tested on a physical device.
+- Android: ARM64 devices running Android `8.0` or later; APKs use this fork's persistent independent signing key and may not install over upstream APKs. Back up your data first.
+- See release notes for automated tests and artifact verification. Installation and functionality have not been tested on physical devices.
 
-Download both assets, then run in their directory:
+Download both packages and the checksum file, then run in their directory:
 
 ```sh
-shasum -a 256 -c DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa.sha256
+shasum -a 256 -c SHA256SUMS
 ```
 
-This release was built from commit `04268b81b71e5a7b35b2187543850ccffa8c478b`. Later README updates do not change the published IPA.
+Each release lists build records and source commits for its packages. Later README updates do not change published packages.
 
 ## Changes maintained by this fork
 
@@ -34,9 +35,9 @@ This release was built from commit `04268b81b71e5a7b35b2187543850ccffa8c478b`. L
 - An unsigned RC1 IPA verified for package structure and version, with a SHA-256 checksum file.
 - A Chinese-first fork homepage and Chinese release titles and notes, with downloads pointing to this repository.
 
-## 2.3.4: local plugin import on iOS and Android RC1
+## 0.0.1-alpha.1: local plugin import on iOS and Android RC1
 
-The source now includes local `.tgz` plugin import on iOS and an Android ARM64 build workflow. Both bundle dsh `0.4.0-rc.1`. The older `2.3.3` IPA above does not include this feature; use the attachments of the corresponding new release.
+`0.0.1-alpha.1` is an Alpha test release adding local `.tgz` plugin import on iOS and an Android ARM64 APK. Both bundle dsh `0.4.0-rc.1`. The older `2.3.3` IPA does not include this feature; download the matching release assets.
 
 - An “Import local plugin” action in iOS plugin management, using the system Files picker.
 - Initial support for `.tgz` packages produced by `npm pack`, showing the package name, version, and destination before confirmation and installation into the local engine.

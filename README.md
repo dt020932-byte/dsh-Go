@@ -1,31 +1,32 @@
-# DSH-Go · iOS 自用构建版
+# DSH-Go · iOS / Android 自用构建版
 
 [简体中文](README.md) · [English](README.en.md)
 
-这是 [dt020932-byte/dsh-Go](https://github.com/dt020932-byte/dsh-Go) 的独立维护 Fork，当前主要提供内置 **dsh `0.4.0-rc.1`** 的 iOS 未签名安装包，以及可复用的 GitHub Actions 编译流程。
+这是 [dt020932-byte/dsh-Go](https://github.com/dt020932-byte/dsh-Go) 的独立维护 Fork，提供内置 **dsh `0.4.0-rc.1`** 的 iOS 未签名安装包、Android ARM64 APK，以及可复用的 GitHub Actions 编译流程。本次 Alpha 测试版新增 iOS 本地插件导入。
 
 本项目基于 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go)，引擎来自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。客户端和引擎的原有功能由上游及其贡献者开发；本 Fork 目前的工作集中在 iOS 构建、产物核验和中文发布说明。保留原作者署名、许可证和第三方声明。
 
 ## 下载与安装
 
-- [iOS RC1 预发行版与下载附件](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.4.0-rc.1-ios)
+- [0.0.1-alpha.1 双端测试版与下载附件](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.0.1-alpha.1)
 - [本 Fork 全部 Releases](https://github.com/dt020932-byte/dsh-Go/releases)
-- [已通过的 IPA 构建](https://github.com/dt020932-byte/dsh-Go/actions/runs/52913160690)
+- [iOS 构建](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-ipa.yml) · [Android 构建](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-apk.yml)
 
-当前安装包：`DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa`，附带同名 `.sha256` 校验文件。
+安装包：`DSH-Go-0.0.1-alpha.1-ios-unsigned.ipa`、`DSH-Go-0.0.1-alpha.1-android-arm64.apk`，附带统一的 `SHA256SUMS` 校验文件。
 
-- App 版本：`2.3.3`，构建号 `1`；内置引擎：dsh `0.4.0-rc.1`。
+- App 版本：`0.0.1-alpha.1`（Alpha 测试版）；内置引擎：dsh `0.4.0-rc.1`。
 - 设备要求：ARM64 iPhone，iOS `15.0` 或以上。
-- 安装包未签名，安装前需要自行签名。
-- 已核验 IPA 结构、ARM64 可执行文件、内置引擎版本及运行时文件哈希；尚未进行真机安装与功能测试。
+- IPA 未签名，安装前需要自行签名。
+- Android：ARM64 设备，Android `8.0` 或以上；APK 使用本 Fork 的固定独立签名，可能无法覆盖上游 APK，操作前请自行备份数据。
+- 自动化回归与产物核验范围见 Release 说明；尚未进行真机安装与功能测试。
 
-下载两个附件后，在附件所在目录执行：
+下载两个安装包和校验文件后，在附件所在目录执行：
 
 ```sh
-shasum -a 256 -c DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa.sha256
+shasum -a 256 -c SHA256SUMS
 ```
 
-这个 Release 来自提交 `04268b81b71e5a7b35b2187543850ccffa8c478b`，后续修改 README 不会改变已经发布的 IPA。
+各安装包的构建记录与来源提交见对应 Release；后续修改 README 不会改变已经发布的安装包。
 
 ## 本 Fork 已完成的调整
 
@@ -34,9 +35,9 @@ shasum -a 256 -c DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa.sha256
 - 提供经过结构与版本核验的 RC1 未签名 IPA，以及 SHA-256 校验文件。
 - 使用本 Fork 的中文首页、中文 Release 标题和说明，下载链接指向本仓库。
 
-## 2.3.4：iOS 本地插件导入与 Android RC1
+## 0.0.1-alpha.1：iOS 本地插件导入与 Android RC1
 
-源码已加入 iOS 本地 `.tgz` 插件导入，并新增 Android ARM64 构建流程；两端内置 dsh `0.4.0-rc.1`。上方旧版 `2.3.3` IPA 不包含新功能，新安装包以对应 Release 附件为准。
+`0.0.1-alpha.1` 测试版加入 iOS 本地 `.tgz` 插件导入，并提供 Android ARM64 安装包；两端内置 dsh `0.4.0-rc.1`。旧版 `2.3.3` IPA 不包含新功能，请下载对应版本的 Release 附件。
 
 - 在 iOS 插件管理页面提供“导入本地插件”，从系统“文件”中选择插件包。
 - 优先支持 `npm pack` 生成的 `.tgz` 插件包，显示包名、版本和安装目标，确认后安装到本机引擎。
