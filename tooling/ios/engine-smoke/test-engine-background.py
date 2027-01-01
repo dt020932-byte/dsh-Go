@@ -19,6 +19,7 @@ root = Path(__file__).resolve().parents[3]
 source = (root / 'app/ios/Runner/EngineChannel.swift').read_text()
 production = source[source.index('private final class EngineLifecycle:'):source.index('/// dsh/runtime:')]
 posts = {}
+transient_failures = 0
 
 
 class Peer(BaseHTTPRequestHandler):
@@ -26,6 +27,13 @@ class Peer(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        global transient_failures
+        if self.path == '/transient':
+            transient_failures = 2
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if self.path == '/stop':
             self.send_response(200)
             self.send_header('Content-Length', '0')
@@ -40,9 +48,14 @@ class Peer(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
+        global transient_failures
         value = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         assert self.headers['Cookie'] == 'dsh-auth-test=synthetic'
         assert self.path == '/dsh-go/v1/lifecycle'
+        if transient_failures:
+            transient_failures -= 1
+            self.close_connection = True
+            return
         posts[value['revision']] = value
         # The bridge normalizes foreground observations to no background grant.
         host = {**value, 'computePermission': (
@@ -94,6 +107,9 @@ fixture = r'''
     queue.sync { lifecycle.observe(foreground: true) }
     try phase("initial-foreground") { lifecycle.runtime(baseUrl: CommandLine.arguments[1], token: "synthetic") }
     precondition(queue.sync { restarts == 0 }, "initial startup must not restart a server that has not acknowledged readiness")
+    let revision = queue.sync { lifecycle.status()["revision"] as! Int }
+    queue.sync { lifecycle.observe(foreground: true) }
+    precondition(queue.sync { lifecycle.status()["revision"] as! Int } == revision, "duplicate foreground observations must not cancel in-flight synchronization")
     try phase("background-idle") { lifecycle.observe(foreground: false) }
     try phase("pip") { lifecycle.observe(pictureInPicture: true) }
     try phase("both") { lifecycle.observe(continued: true) }
@@ -123,6 +139,12 @@ fixture = r'''
     try phase("voice-call-off") { lifecycle.observe(voiceCall: false) }
     try phase("foreground") { lifecycle.observe(foreground: true) }
     try phase("background-again") { lifecycle.observe(foreground: false) }
+    let armed = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: URL(string: CommandLine.arguments[1] + "/transient")!) { _, _, _ in armed.signal() }.resume()
+    precondition(armed.wait(timeout: .now() + 5) == .success)
+    try phase("transient-resume") { lifecycle.observe(foreground: true) }
+    precondition(queue.sync { restarts == 0 }, "stale wake connections must not restart a healthy engine")
+    try phase("background-before-loss") { lifecycle.observe(foreground: false) }
     let stopped = DispatchSemaphore(value: 0)
     URLSession.shared.dataTask(with: URL(string: CommandLine.arguments[1] + "/stop")!) { _, _, _ in stopped.signal() }.resume()
     precondition(stopped.wait(timeout: .now() + 5) == .success)
@@ -159,7 +181,7 @@ try:
         run.check_returncode()
     seen = [json.loads(line) for line in run.stdout.splitlines()]
     assert seen.pop(0)['name'] == 'initial-foreground'
-    assert len(seen) == 26, 'all source transitions must be acknowledged'
+    assert len(seen) == 28, 'all source transitions must be acknowledged'
     granted = {
         'pip', 'both', 'continued-survives-pip-stop', 'both-again', 'pip-survives-continued-stop',
         'audio', 'audio-and-location', 'location-survives-audio-stop', 'audio-and-pip',
@@ -172,9 +194,9 @@ try:
         post = posts[step['revision']]
         allowed = step['name'] in granted
         assert post['computePermission'] == ('granted' if allowed else 'denied'), step['name']
-        assert post['foreground'] == (step['name'] == 'foreground'), step['name']
+        assert post['foreground'] == (step['name'] in {'foreground', 'transient-resume'}), step['name']
         assert post['operation'] == 'host'
-    print('PASS: 26 production lifecycle messages preserve independent PiP/continued/audio/location/voiceCall sources')
+    print('PASS: lifecycle acknowledgements preserve independent grants and recover stale wake connections without restarting')
 finally:
     server.shutdown()
     server.server_close()

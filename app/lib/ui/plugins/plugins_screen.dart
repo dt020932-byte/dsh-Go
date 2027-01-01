@@ -139,7 +139,6 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         return;
       }
       final path = file.path;
-      if (!file.name.toLowerCase().endsWith('.tgz')) throw LocalPluginArchiveProblem.invalid;
       final guest = await GuestFs.local();
       if (path == null || guest == null) throw const FileSystemException('Plugin archive unavailable');
       final staged = await LocalPluginArchive.stage(File(path), guest);
@@ -181,6 +180,8 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       if (mounted) {
         messenger?.showBriefNotice(switch (error) {
           LocalPluginArchiveProblem.invalid => l10n.pluginsImportLocalInvalid,
+          LocalPluginArchiveProblem.manifest => l10n.pluginsImportLocalManifest,
+          LocalPluginArchiveProblem.missingBundle => l10n.pluginsImportLocalMissingBundle,
           LocalPluginArchiveProblem.tooLarge => l10n.pluginsImportLocalTooLarge,
           _ => l10n.pluginsImportLocalReadFailed,
         });

@@ -236,7 +236,29 @@ def diagnostics_for_ios(name, original):
     return data
 
 
-def specialize(expanded, out, composer):
+def builtin_files(prefix):
+    modules = prefix / 'node_modules'
+    package = modules / 'billion-context'
+    if json.loads((package / 'package.json').read_bytes())['version'] != '0.1.219':
+        raise ValueError('Unexpected iOS billion-context version')
+    files = {}
+    for source in sorted(modules.rglob('*')):
+        relative = source.relative_to(modules)
+        if '.bin' in relative.parts or relative.name == '.package-lock.json':
+            continue
+        if source.is_symlink():
+            raise ValueError('iOS builtin plugins must contain regular files')
+        if not source.is_file():
+            continue
+        if source.suffix in ('.node', '.wasm'):
+            raise ValueError('iOS builtin plugins must be pure JavaScript')
+        # Keep private dependency versions beside bili without replacing DSH's.
+        target = relative if relative.parts[0] == 'billion-context' else Path('billion-context/node_modules') / relative
+        files['node_modules/' + target.as_posix()] = source.read_bytes()
+    return files
+
+
+def specialize(expanded, out, composer, plugins_prefix):
     expanded = expanded.resolve(strict=True)
     output = out.resolve()
     if output.is_relative_to(expanded) or expanded.is_relative_to(output):
@@ -288,14 +310,17 @@ def specialize(expanded, out, composer):
     plugin_preload = "await import('./plugins/preload.mjs');\n"
     if preload.count(plugin_preload) != 1:
         raise ValueError('iOS plugin preload differs from the shared input')
-    preload = preload.replace(plugin_preload, plugin_preload + "await import('../ios/plugins/preload.mjs');\n")
-    for name in ('backend.mjs', 'preload.mjs'):
+    preload = "await import('../ios/boot/preload.mjs');\n" + preload.replace(plugin_preload, plugin_preload + "await import('../ios/plugins/preload.mjs');\n")
+    boot_preload = 'runtime/ios/boot/preload.mjs'
+    relocation[boot_preload] = (Path(__file__).resolve().parents[2] / boot_preload).read_bytes()
+    for name in ('backend.mjs', 'preload.mjs', 'builtin.mjs', 'compression.mjs'):
         path = 'runtime/ios/plugins/' + name
         relocation[path] = (Path(__file__).resolve().parents[2] / path).read_bytes()
     guest_preload = (Path(__file__).with_name('guest-preload.js.txt')).read_text()
     guest_boot = preload.replace(PRELOAD_BEFORE, PRELOAD_AFTER + guest_preload)
     preload = preload.replace(PRELOAD_BEFORE, PRELOAD_AFTER).encode()
     relocation.update(guest_overrides)
+    relocation.update(builtin_files(plugins_prefix))
     relocation['runtime/ios/guest/overrides.json'] = composer.json_bytes(guest_mapping)
     relocation['runtime/ohos/preload-guest.mjs'] = ("await import('../ios/guest/overrides.mjs');\n" + guest_boot).encode()
     for name in (HELPER, PROVENANCE, ATTACHMENTS, PRELOAD, *DIAGNOSTIC_EDITS, *guest.EDITS):
@@ -370,12 +395,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expanded', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--plugins-prefix', type=Path, required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     spec = importlib.util.spec_from_file_location('shared_composition', root / 'runtime/ohos/package/compose-runtime.py')
     composer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(composer)
-    specialize(args.expanded, args.out, composer)
+    specialize(args.expanded, args.out, composer, args.plugins_prefix)
 
 
 if __name__ == '__main__':

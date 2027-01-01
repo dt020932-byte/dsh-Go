@@ -101,8 +101,10 @@
       }
     }
   },
-  "pluginsImportLocalInvalid": "请选择由 npm pack 生成的 .tgz 插件包。",
-  "pluginsImportLocalTooLarge": "插件包过大：压缩包上限 32 MB，解压后上限 128 MB。",
+  "pluginsImportLocalInvalid": "无法读取有效的 gzip/tar 压缩包，或包内路径不安全。支持 .tgz、.tar.gz 以及重命名的同格式文件。",
+  "pluginsImportLocalManifest": "找不到有效的 package.json，或包名、版本、目录布局不符合插件格式。",
+  "pluginsImportLocalMissingBundle": "这是压缩包，但缺少 DSH 插件声明 dsh.bundle。请使用插件作者提供的 DSH 安装包。",
+  "pluginsImportLocalTooLarge": "插件包过大：压缩包上限 64 MB，解压后上限 128 MB。",
   "pluginsImportLocalReadFailed": "读写插件包失败，请重新选择文件。",
   "pluginsImportLocalOnly": "只能导入到本机",
   "pluginsReplaceSkill": "替换同名技能",

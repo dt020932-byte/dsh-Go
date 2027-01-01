@@ -334,6 +334,7 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
   }
 
   func observe(foreground: Bool) {
+    guard foreground != self.foreground else { return }
     self.foreground = foreground
     observed()
   }
@@ -412,10 +413,10 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
       guard let self, current() else { return }
       if let code {
         self.failure = code
-        self.failures += 1
-        // Sockets don't always survive a long suspension. When the listener is gone and
-        // the person is looking at the app, the only way back is a new run.
-        if code == "ios_lifecycle_unavailable", self.foreground, self.acknowledged >= 0, self.failures >= 2 {
+        // A resumed URLSession can time out or lose a stale connection while Node
+        // is waking. Only repeated connection refusals establish a lost listener.
+        self.failures = code == "ios_lifecycle_listener_unavailable" ? self.failures + 1 : 0
+        if code == "ios_lifecycle_listener_unavailable", self.foreground, self.acknowledged >= 0, self.failures >= 2 {
           self.lostServer()
           return
         }
@@ -454,7 +455,9 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     let request = URLRequest(url: url)
     task = session.dataTask(with: request) { [weak self] _, response, error in
       guard let self, current() else { return }
-      guard error == nil, let http = response as? HTTPURLResponse else { return done("ios_lifecycle_unavailable") }
+      guard error == nil, let http = response as? HTTPURLResponse else {
+        return done((error as? URLError)?.code == .cannotConnectToHost ? "ios_lifecycle_listener_unavailable" : "ios_lifecycle_unavailable")
+      }
       let header = http.value(forHTTPHeaderField: "Set-Cookie") ?? ""
       let matches = header.regexMatches(#"dsh-auth-[A-Za-z0-9_-]+=[A-Za-z0-9_.-]+"#)
       guard http.statusCode == 303, matches.count == 1 else { return done("ios_lifecycle_auth") }
@@ -481,7 +484,9 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     request.httpBody = try? JSONSerialization.data(withJSONObject: body)
     task = session.dataTask(with: request) { [weak self] data, response, error in
       guard let self, current() else { return }
-      guard error == nil, let http = response as? HTTPURLResponse else { return done("ios_lifecycle_unavailable") }
+      guard error == nil, let http = response as? HTTPURLResponse else {
+        return done((error as? URLError)?.code == .cannotConnectToHost ? "ios_lifecycle_listener_unavailable" : "ios_lifecycle_unavailable")
+      }
       if http.statusCode == 401 { self.cookie = nil }
       guard http.statusCode == 200, let data,
         let ack = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

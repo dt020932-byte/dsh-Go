@@ -10,15 +10,21 @@ const _imports = '/root/.dsh/profiles/web/.dsh-go-imports';
 const _name = '@dsh-test/fixture-plugin';
 const _version = '1.2.3';
 
-ArchiveFile _manifest({String name = _name, bool withBundle = true}) => ArchiveFile.string(
-  'package/package.json',
-  jsonEncode({
-    'name': name,
-    'version': _version,
-    'dsh': {
-      if (withBundle) 'bundle': {'patch': './cordis.patch.yml'},
-    },
-  }),
+ArchiveFile _manifest({
+  String name = _name,
+  bool withBundle = true,
+  String path = 'package/package.json',
+  String prefix = '',
+}) => ArchiveFile.string(
+  path,
+  prefix +
+      jsonEncode({
+        'name': name,
+        'version': _version,
+        'dsh': {
+          if (withBundle) 'bundle': {'patch': './cordis.patch.yml'},
+        },
+      }),
 );
 
 List<int> _pack(List<ArchiveFile> manifests, {String patch = '{}\n'}) {
@@ -46,7 +52,8 @@ void main() {
     guest = GuestFs(await Directory('${scratch.path}/guest').create());
   });
 
-  Future<File> writeSource(List<int> bytes) => File('${scratch.path}/unrelated-9.9.9.tgz').writeAsBytes(bytes);
+  Future<File> writeSource(List<int> bytes) =>
+      File('${scratch.path}/unrelated-9.9.9.tgz').writeAsBytes(bytes);
 
   test('stages original bytes and reads identity from the manifest', () async {
     final bytes = _pack([_manifest()]);
@@ -69,34 +76,75 @@ void main() {
     expect(await source.readAsBytes(), bytes);
   });
 
-  test('copies of the same plugin are staged and discarded independently', () async {
-    final firstBytes = _pack([_manifest()]);
-    final secondBytes = _pack([_manifest()], patch: '# changed\n{}\n');
-    final source = await writeSource(firstBytes);
-    final first = await LocalPluginArchive.stage(source, guest);
+  test(
+    'copies of the same plugin are staged and discarded independently',
+    () async {
+      final firstBytes = _pack([_manifest()]);
+      final secondBytes = _pack([_manifest()], patch: '# changed\n{}\n');
+      final source = await writeSource(firstBytes);
+      final first = await LocalPluginArchive.stage(source, guest);
 
-    await source.writeAsBytes(secondBytes);
-    final second = await LocalPluginArchive.stage(source, guest);
+      await source.writeAsBytes(secondBytes);
+      final second = await LocalPluginArchive.stage(source, guest);
 
-    final firstFile = guest.file(first.spec);
-    final secondFile = guest.file(second.spec);
-    expect(second.spec, isNot(first.spec));
-    expect(await firstFile.readAsBytes(), firstBytes);
-    expect(await secondFile.readAsBytes(), secondBytes);
+      final firstFile = guest.file(first.spec);
+      final secondFile = guest.file(second.spec);
+      expect(second.spec, isNot(first.spec));
+      expect(await firstFile.readAsBytes(), firstBytes);
+      expect(await secondFile.readAsBytes(), secondBytes);
 
-    await first.discard();
-    expect(await firstFile.parent.exists(), isFalse);
-    expect(await secondFile.readAsBytes(), secondBytes);
+      await first.discard();
+      expect(await firstFile.parent.exists(), isFalse);
+      expect(await secondFile.readAsBytes(), secondBytes);
 
-    await second.discard();
-    expect(await secondFile.parent.exists(), isFalse);
-    expect(await source.readAsBytes(), secondBytes);
-  });
+      await second.discard();
+      expect(await secondFile.parent.exists(), isFalse);
+      expect(await source.readAsBytes(), secondBytes);
+    },
+  );
+
+  for (final root in ['', './', 'plugin-1.2.3/', './package/']) {
+    test(
+      'accepts tarball layout $root and normalizes it for the engine',
+      () async {
+        final output = OutputMemoryStream();
+        final tar = TarEncoder()..start(output);
+        tar.add(_manifest(path: '${root}package.json', prefix: '\uFEFF'));
+        tar.add(ArchiveFile.string('${root}cordis.patch.yml', '[]\n'));
+        tar.finish();
+        final source = await writeSource(gzip.encode(output.getBytes()));
+        final staged = await LocalPluginArchive.stage(source, guest);
+        expect(staged.name, _name);
+        final normalized = TarDecoder().decodeBytes(
+          gzip.decode(await guest.file(staged.spec).readAsBytes()),
+          verify: true,
+        );
+        expect(
+          normalized.files.map((entry) => entry.name),
+          containsAll(['package/package.json', 'package/cordis.patch.yml']),
+        );
+      },
+    );
+  }
+
+  test(
+    'accepts npm names that start with underscore or contain tilde',
+    () async {
+      final source = await writeSource(
+        _pack([_manifest(name: '@scope/_fixture~plugin')]),
+      );
+      expect(
+        (await LocalPluginArchive.stage(source, guest)).name,
+        '@scope/_fixture~plugin',
+      );
+    },
+  );
 
   final invalidFixtures = <String, List<int> Function()>{
     'damaged gzip': () => [0x1f, 0x8b, 0x08],
     'missing dsh.bundle': () => _pack([_manifest(withBundle: false)]),
-    'duplicate package/package.json': () => _pack([_manifest(), _manifest(name: '@dsh-test/other-plugin')]),
+    'duplicate package/package.json': () =>
+        _pack([_manifest(), _manifest(name: '@dsh-test/other-plugin')]),
   };
 
   for (final fixture in invalidFixtures.entries) {
@@ -104,7 +152,16 @@ void main() {
       final bytes = fixture.value();
       final source = await writeSource(bytes);
 
-      await expectLater(LocalPluginArchive.stage(source, guest), throwsA(LocalPluginArchiveProblem.invalid));
+      await expectLater(
+        LocalPluginArchive.stage(source, guest),
+        throwsA(
+          fixture.key == 'missing dsh.bundle'
+              ? LocalPluginArchiveProblem.missingBundle
+              : fixture.key == 'duplicate package/package.json'
+              ? LocalPluginArchiveProblem.manifest
+              : LocalPluginArchiveProblem.invalid,
+        ),
+      );
 
       final imports = guest.dir(_imports);
       if (await imports.exists()) {

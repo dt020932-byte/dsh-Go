@@ -213,6 +213,14 @@ jobs:
           fi
           ls -la app/ios/Engine
 
+      - name: Verify packaged local plugins and compression
+        run: |
+          mkdir -p "$RUNNER_TEMP/plugin-tree"
+          unzip -q app/ios/Engine/runtime.zip 'files/*' -d "$RUNNER_TEMP/plugin-tree"
+          cp -R runtime/tests "$RUNNER_TEMP/plugin-tree/files/runtime/tests"
+          node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-*/bin/node)"
+          DSH_PREFIX="$RUNNER_TEMP/plugin-tree/files" "$node" --test "$RUNNER_TEMP/plugin-tree/files/runtime/tests/ios/local-plugin-import.test.mjs" "$RUNNER_TEMP/plugin-tree/files/runtime/tests/ios/builtin-plugins.test.mjs" "$RUNNER_TEMP/plugin-tree/files/runtime/tests/ios/boot-cache.test.mjs"
+
       # Embed DSH Engine spends 20 to 60 seconds compiling three small unsigned host frameworks for
       # the simulator. Main compiles them from source as always and keeps them; the PR regression
       # restores them, and embed-engine.sh finds its stamp current and skips the compile. The key
@@ -483,6 +491,11 @@ jobs:
           cd app
           flutter pub get --enforce-lockfile
           flutter gen-l10n
+
+      - name: Verify local archive import
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        working-directory: app
+        run: flutter test test/plugins/local_plugin_archive_test.dart
 
       # The regression runs only on this arm64 runner's simulator, so it builds only arm64.
       # Full runs, and the compile job on main, still build both simulator architectures.

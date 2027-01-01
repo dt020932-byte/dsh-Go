@@ -18,10 +18,10 @@ async function snapshot(dir, spec, signal) {
   let bytes;
   try {
     const info = await file.stat();
-    if (!info.isFile() || info.size > 32 * 1024 * 1024) throw registryError('本地插件包必须是 32 MiB 以内的文件。');
+    if (!info.isFile() || info.size > 64 * 1024 * 1024) throw registryError('本地插件包必须是 64 MiB 以内的文件。');
     bytes = await file.readFile({ signal });
   } finally { await file.close(); }
-  if (bytes.length > 32 * 1024 * 1024) throw registryError('本地插件包超过大小限制。');
+  if (bytes.length > 64 * 1024 * 1024) throw registryError('本地插件包超过大小限制。');
   const controller = new AbortController();
   const operationSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   const decoder = createTarDecoder({ strict: true });
@@ -39,14 +39,14 @@ async function snapshot(dir, spec, signal) {
       operationSignal.throwIfAborted();
       if (++count > 10000) throw registryError('本地插件包文件数量超过限制。');
       const isManifest = header.name === 'package/package.json';
-      if (isManifest && (manifest !== undefined || header.type !== 'file' || header.size > 128 * 1024))
+      if (isManifest && (manifest !== undefined || header.type !== 'file' || header.size > 1024 * 1024))
         throw registryError('本地插件包的 package.json 无效。');
       const chunks = [];
       let size = 0;
       for await (const chunk of body) {
         if (!isManifest) continue;
         size += chunk.byteLength;
-        if (size > 128 * 1024) throw registryError('本地插件包的 package.json 过大。');
+        if (size > 1024 * 1024) throw registryError('本地插件包的 package.json 过大。');
         chunks.push(Buffer.from(chunk));
       }
       if (isManifest) manifest = JSON.parse(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, ''));

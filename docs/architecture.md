@@ -125,6 +125,10 @@ app/lib/main.dart (帧探针 -> 并行加载语言/LaunchController/LocalPaths -
   - **iOS 专有**：`dsh/guest`（+ `/events`）、`dsh/phone_link`（+ `/events`）、`dsh/startup`（以及 `dsh/phone` 子集）。
   - **HarmonyOS 专有**：`dsh/attachment-files`、`dsh/authorized-workspaces`、`dsh/paste`、`dsh/secrets`、`dsh/streaming_asr`。
 
+iOS 的专属预加载由 `tooling/ios/specialize-runtime.py` 装配：`runtime/ios/boot/preload.mjs` 在 DSH 就绪后提前落盘 Node 编译缓存；`runtime/ios/plugins/builtin.mjs` 为 web profile 默认加入锁定的 billion-context，`compression.mjs` 将已发布适配器连接到同进程的压缩引擎。依赖锁在 `tooling/ios/plugins/`，普通运行不执行 npm 安装。安全 profile 不加入该插件。前后台生命周期重复观察去重，只有已就绪监听器连续拒绝连接才触发重启，临时连接中断保留引擎。
+
+本地插件导入由 `app/lib/state/plugins/local_plugin_archive.dart` 按 gzip/tar 内容识别，接受根目录、单层包目录和 `./` 前缀，仅规范化暂存副本为 npm 的 `package/` 布局。压缩上限 64 MiB、展开上限 128 MiB，缺少 `dsh.bundle` 独立提示；引擎端继续验证依赖、安装脚本和原生文件。
+
 ### 2.2 统一连接装配与对话事件流
 
 ```mermaid
