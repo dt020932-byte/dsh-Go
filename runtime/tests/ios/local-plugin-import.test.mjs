@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { createIosPluginBackend } from '../../ios/plugins/backend.mjs';
 import { beginTransaction } from '../../ohos/plugins/store.mjs';
@@ -94,6 +95,41 @@ test('refuses an archive staged for another profile', async context => {
   await assert.rejects(first.backend.view(first.dir, second.spec, { fields: ['name'] }), /导入目录/);
 });
 
+for (const available of [true, false]) {
+  test(`local bundle registry dependencies ${available ? 'load after installation' : 'fail without publishing partial state'}`, async context => {
+    const dependencyName = 'ios-fixture-dependency';
+    const fixtureData = await fixture(context, { dependencies: { [dependencyName]: '^1.0.0' } },
+      { 'with-dependency.mjs': `import value from '${dependencyName}'; export default value;` });
+    const dependency = { name: dependencyName, version: '1.0.0', main: 'index.cjs' };
+    const bytes = gzipSync(Buffer.concat([tarFile('package.json', JSON.stringify(dependency)),
+      tarFile('index.cjs', 'module.exports = 73;'), Buffer.alloc(1024)]));
+    const requests = [];
+    const backend = createIosPluginBackend({ fetchImpl: async url => {
+      requests.push(String(url));
+      if (!available) return new Response('', { status: 404 });
+      if (String(url).endsWith('.tgz')) return new Response(bytes);
+      return Response.json({ 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': { ...dependency,
+        dist: { tarball: 'https://fixture.invalid/dependency.tgz',
+          integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') } } } });
+    } });
+    const transaction = beginTransaction(fixtureData.dir);
+    let committed = false;
+    try {
+      const result = await backend.run(fixtureData.context, ['add', fixtureData.spec], {});
+      assert.equal(result.exitCode, available ? 0 : 1, result.output);
+      committed = available;
+    } finally { transaction.finish(committed); }
+    assert.equal(requests.length, available ? 2 : 1);
+    const manifest = JSON.parse(await readFile(join(fixtureData.dir, 'package.json')));
+    if (available) {
+      assert.equal(manifest.dependencies[name], '1.2.3');
+      const active = JSON.parse(await readFile(join(fixtureData.dir, '.plugin-manager/ohos/active.json')));
+      const installed = join(fixtureData.dir, '.plugin-manager/ohos/generations', active.packages[name]);
+      assert.equal((await import(pathToFileURL(join(installed, 'with-dependency.mjs')))).default, 73);
+    } else assert.deepEqual(manifest.dependencies, {});
+  });
+}
+
 test('preserves registry support and rejects arbitrary local paths', () => {
   const backend = createIosPluginBackend();
   assert.equal(backend.accepts('some-plugin@1.2.3'), true);
@@ -119,6 +155,9 @@ test('the real plugin manager activates a local bundle and reloads it after rest
         dsh: { bundle: { patch: 'cordis.patch.yml' } } })),
       tarFile('cordis.patch.yml', '[]\n'), tarFile('index.mjs', toolSource('1.0.0')), Buffer.alloc(1024),
     ])));
+    const inspection = await host.manager.inspect(spec);
+    assert.equal(inspection.status, 'accepted', JSON.stringify(inspection));
+    assert.equal(inspection.kind, 'tarball');
     const result = await host.manager.installBundle(spec, { enabled: true });
     assert.notEqual(result.application, 'failed', JSON.stringify(result));
     assert.equal(result.error, undefined, JSON.stringify(result));
