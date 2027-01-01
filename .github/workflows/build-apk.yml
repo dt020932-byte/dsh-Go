@@ -89,7 +89,10 @@ jobs:
           keyPassword=$FORK_PASSWORD
           EOF
       - name: Build ARM64 APK
-        run: bash tooling/build-apk.sh --release --no-companion --no-star
+        run: |
+          echo 'org.gradle.logging.stacktrace=all' >> app/android/gradle.properties
+          df -h .
+          bash tooling/build-apk.sh --release --no-companion --no-star
       - name: Verify and package APK
         run: |
           set -euo pipefail
