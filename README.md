@@ -1,186 +1,64 @@
-<p align="center">
-  <b>English</b> · <a href="README.zh.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ru.md">Русский</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a>
-</p>
+# DSH-Go · iOS 自用构建版
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
-    <img src="docs/assets/hero-en-light.webp" alt="DSH Go: Your AI agents, in your pocket" width="100%">
-  </picture>
-</p>
+[简体中文](README.md) · [English](README.en.md)
 
-<p align="center">
-  A community client for DeepSeek Harness and other coding agents, on <b>Android · iOS · HarmonyOS · Windows · macOS · Linux</b> (<a href="docs/guide/README.md">user guide</a> · <a href="docs/architecture.md">architecture</a>).
-</p>
+这是 [dt020932-byte/dsh-Go](https://github.com/dt020932-byte/dsh-Go) 的独立维护 Fork，当前主要提供内置 **dsh `0.4.0-rc.1`** 的 iOS 未签名安装包，以及可复用的 GitHub Actions 编译流程。
 
-<p align="center">
-  <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="app/ios/README.md"><img alt="iOS 15+" src="https://img.shields.io/badge/iOS-15%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
-  <a href="app/ohos/README.md"><img alt="HarmonyOS 7+" src="https://img.shields.io/badge/HarmonyOS-7%2B-4B67B4?style=flat-square&labelColor=2B3245"></a>
-  <a href="docs/design/desktop.md"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-4B67B4?style=flat-square&logo=windows&logoColor=white&labelColor=2B3245"></a>
-  <a href="docs/design/desktop.md"><img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
-  <a href="docs/design/desktop.md"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-4B67B4?style=flat-square&logo=linux&logoColor=white&labelColor=2B3245"></a>
-  <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
-  <a href="https://forum.chimneys.ai"><img alt="Forum" src="https://img.shields.io/badge/forum-forum.chimneys.ai-4B67B4?style=flat-square&labelColor=2B3245"></a>
-  <a href="https://qm.qq.com/q/OEy2RqZnqY"><img alt="QQ group 1132118290" src="https://img.shields.io/badge/QQ%20group-1132118290-4B67B4?style=flat-square&logo=tencentqq&logoColor=white&labelColor=2B3245"></a>
-</p>
+本项目基于 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go)，引擎来自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。客户端和引擎的原有功能由上游及其贡献者开发；本 Fork 目前的工作集中在 iOS 构建、产物核验和中文发布说明。保留原作者署名、许可证和第三方声明。
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/319451"><img src="https://trendshift.io/api/badge/trendshift/repositories/319451/daily" alt="DSH Go: #1 on Trendshift's all-language daily ranking (2026-10-30)" width="240" height="53"></a>
-</p>
+## 下载与安装
 
-<a id="download"></a>
-<p align="center">
-  <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Download from GitHub Releases" src="https://img.shields.io/badge/GitHub%20Releases-Download-4B67B4?style=for-the-badge&logo=github&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="https://go.chimneys.ai/download"><img alt="Download from go.chimneys.ai" src="https://img.shields.io/badge/go.chimneys.ai-Download%20page-4B67B4?style=for-the-badge&labelColor=2B3245"></a>&emsp;<a href="https://github.com/ccch1mneyyy/dsh-go/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccch1mneyyy/dsh-go?style=for-the-badge&logo=github&label=Star&color=4B67B4&labelColor=2B3245"></a>
-</p>
+- [iOS RC1 预发行版与下载附件](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.4.0-rc.1-ios)
+- [本 Fork 全部 Releases](https://github.com/dt020932-byte/dsh-Go/releases)
+- [已通过的 IPA 构建](https://github.com/dt020932-byte/dsh-Go/actions/runs/52913160690)
 
-<p align="center">
-  <sub>Android arm64 APK (in-app updates) · iOS unsigned IPA · HarmonyOS unsigned HAP · Windows x64 installer & zip · macOS dmg (Apple silicon & Intel) · Linux x64 AppImage & tar.gz.</sub>
-</p>
+当前安装包：`DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa`，附带同名 `.sha256` 校验文件。
 
-<br>
+- App 版本：`2.3.3`，构建号 `1`；内置引擎：dsh `0.4.0-rc.1`。
+- 设备要求：ARM64 iPhone，iOS `15.0` 或以上。
+- 安装包未签名，安装前需要自行签名。
+- 已核验 IPA 结构、ARM64 可执行文件、内置引擎版本及运行时文件哈希；尚未进行真机安装与功能测试。
 
-<h3 align="center">DSH and your other agents, in one app</h3>
+下载两个附件后，在附件所在目录执行：
 
-<p align="center">
-  Chat with DSH natively on your phone, or switch to Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Qwen Code, Goose, Pi, and custom ACP agents in the same UI.<br>
-  Enter an API key once under <b>Model Channels</b> to share it across compatible agents, or connect over SSH even to machines that do not have DSH installed.
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-agents-en-dark.webp">
-    <img src="docs/assets/f-agents-en-light.webp" width="100%" alt="Five native screens fanned out: Pi, Codex, DSH chat, Claude Code, and Antigravity">
-  </picture>
-</p>
-
-<br>
-
-<h3 align="center">Agent Hive</h3>
-
-<p align="center">
-  Put the agents on your phone, Windows PC, Mac, and Linux servers onto one honeycomb map. There is no fixed boss — every agent talks on equal footing.<br>
-  Start a room to <b>Split work</b> on a shared task board or let everyone <b>Think independently</b>, with per-seat permissions and one queue for commands waiting on you.
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-hive-en-dark.webp">
-    <img src="docs/assets/f-hive-en-light.webp" width="100%" alt="Cross-device Agent Hive honeycomb map, swarm room with task board, and centralized approvals">
-  </picture>
-</p>
-
-<br>
-
-<h3 align="center">Companion Room, Porch, and Whale Island</h3>
-
-<p align="center">
-  A full-screen Live2D room whose memory stays on your phone. Chat casually, or ask her to open a Hive room on your computer and let you know when it wraps up.<br>
-  Visit friends' companions and trade postcards on the <b>Porch</b>, claim a 3D <b>Whale Island</b> diorama, or hide any extra module anytime in <b>Simple mode</b>.
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-companion-en-dark.webp">
-    <img src="docs/assets/f-companion-en-light.webp" width="100%" alt="Porch postcards, Live2D Companion Room with Hive card, and 3D Whale Island diorama">
-  </picture>
-</p>
-
-<br>
-
-<h3 align="center">Themes and pets</h3>
-
-<p align="center">
-  Six color accents, wallpaper tinting, four app icons, and three icon styles. Deepy and Whale girl code, flip, and nap alongside your runs, and can follow you onto the home screen.
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-theme-en-dark.webp">
-    <img src="docs/assets/f-theme-en-light.webp" width="100%" alt="Theme settings, accent palettes, and icon styles">
-  </picture>
-</p>
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-typing-en-dark.gif"><img src="docs/assets/pet-deepy-typing-en-light.gif" width="144" alt="Deepy coding"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-happy-en-dark.gif"><img src="docs/assets/pet-deepy-happy-en-light.gif" width="144" alt="Deepy done"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-typing-en-dark.gif"><img src="docs/assets/pet-girl-typing-en-light.gif" width="144" alt="Whale girl coding"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-happy-en-dark.gif"><img src="docs/assets/pet-girl-happy-en-light.gif" width="144" alt="Whale girl done"></picture>
-  <br><sub>Animations: <a href="https://github.com/wp3171216237">淡定吃糖</a></sub>
-</p>
-
-<br>
-
-## What else is inside
-
-- **Local or remote:** Bundles DSH `0.4.0-rc.1` locally on Android (Ubuntu), iOS (NodeMobile + optional Alpine Linux), and HarmonyOS (Node + optional Linux), plus Windows / macOS / Linux Desktop (bundled Node 22 and an encrypted LAN gateway). Switch to SSH or [DSHarness Remote](https://github.com/liguobao/ds-harness-remote) anytime.
-- **Native chat:** Steer or queue messages mid-run, flip between the native UI and official Web UI on the same session, render interactive cards and HTML mini-apps, or use voice input and live voice calls.
-- **Plugins and MCP:** Built-in Plugin Market, connectors for Feishu, WeCom, DingTalk, Notion, and Linear, plus native MCP server management (with import from Codex and Claude Code).
-- **Phone control:** Optional on-device automation (Android Accessibility / Shizuku, iOS CoreDevice / XCTest, HarmonyOS system actions). Sensitive steps like passwords and payments stay blocked by default.
-- **Sharing, Tavern, and 6 languages:** Share cards, end-to-end encrypted web replays, a SillyTavern-compatible **Tavern**, and native UI in English, 简体中文, 日本語, Русский, 한국어, and Español.
-
-## Install
-
-- **Android (8.0+):** Get the `arm64` APK from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or [go.chimneys.ai](https://go.chimneys.ai/download) (supports in-app updates).
-- **iOS (15.0+):** Download `*-ios-unsigned.ipa` from Releases and self-sign, or build from source via [app/ios/README.md](app/ios/README.md).
-- **HarmonyOS (7.0 / API 26+):** Download `*-ohos-unsigned.hap` from Releases and sideload ([first-device guide](docs/design/harmonyos/first-device.md) · [app/ohos/README.md](app/ohos/README.md)).
-- **Windows (x64):** Download `dsh-go-windows-x64-*.zip`, unzip, and run (includes Node 22 and the VC++ runtime; scan the QR code from your phone to pair over LAN).
-- **macOS (13+):** Download `dsh-go-macos-arm64-*.dmg` (Apple silicon) or `dsh-go-macos-x64-*.dmg` (Intel) and drag DSH Go into Applications. The build is not notarized by Apple: after the first launch is blocked, choose **Open Anyway** in System Settings › Privacy & Security. Bundles Node 22 and npm; updates itself in the app.
-- **Linux (x64):** Download `dsh-go-linux-x64-*.AppImage` (single-file runnable package; `chmod +x` or allow execution and launch directly — bundles Node 22 and tray/secret runtime libs, no `libfuse2` required) or unpack `dsh-go-linux-x64-*.tar.gz` and run `./dsh_go` (optional `./install-linux.sh` for app-menu launcher/icon).
-
-On first launch you can choose **This phone**, **Remote host**, or **Tavern only** — remote-only and Tavern-only setups skip the local runtime.
-
-<details>
-<summary><b>Build from source</b></summary>
-<br>
-
-- **Android** (Linux x86_64; see [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for prerequisites):
-
-```bash
-git clone https://github.com/ccch1mneyyy/dsh-go.git && cd dsh-go
-bash tooling/setup-toolchain.sh && source tooling/env.sh
-bash runtime/build-runtime.sh arm64-v8a
-bash tooling/build-apk.sh -f arm64 --no-companion
+```sh
+shasum -a 256 -c DSH-Go-0.4.0-rc.1-04268b8-unsigned.ipa.sha256
 ```
 
-- **iOS** (macOS + Xcode): run `tooling/ios/prepare-engine.sh`, then build under `app/` ([app/ios/README.md](app/ios/README.md)).
-- **HarmonyOS**: see [app/ohos/README.md](app/ohos/README.md) and the [first-device guide](docs/design/harmonyos/first-device.md).
-- **Windows Desktop**: see `tooling/build-desktop.ps1` and [docs/design/desktop.md](docs/design/desktop.md).
-- **macOS Desktop**: with Flutter 3.47.7 and Xcode installed, run `tooling/build-desktop-macos.sh --out dist` for one `.dmg` per chip (see [docs/design/desktop.md](docs/design/desktop.md)).
-- **Linux Desktop (x64)**: install the GTK3 build dependencies listed in [CONTRIBUTING.en.md](CONTRIBUTING.en.md), run `tooling/build-desktop-linux.sh --out dist`, and launch `dsh-go-linux-x64-*.AppImage` directly (or unpack the `.tar.gz` and run `./dsh_go`; see [docs/design/desktop.md](docs/design/desktop.md)).
+这个 Release 来自提交 `04268b81b71e5a7b35b2187543850ccffa8c478b`，后续修改 README 不会改变已经发布的 IPA。
 
-</details>
+## 本 Fork 已完成的调整
 
-<details>
-<summary><b>FAQ</b></summary>
-<br>
+- 增加 [Build iOS IPA](.github/workflows/build-ipa.yml) 工作流，支持推送到 `ipa` 分支自动构建和 Actions 手动触发。
+- 使用 Intel Mac 构建机交叉编译 ARM64 真机包，复用项目已有的 iOS 引擎准备和归档流程。
+- 提供经过结构与版本核验的 RC1 未签名 IPA，以及 SHA-256 校验文件。
+- 使用本 Fork 的中文首页、中文 Release 标题和说明，下载链接指向本仓库。
 
-- **Is this official? Does it cost money?** No. DSH Go is a free, open-source community client built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Model requests go straight to whatever provider you configure and follow that provider's pricing.
-- **Do I have to install the local engine?** No. You can connect to a computer over SSH, DSH Remote, or the Windows / macOS / Linux Desktop LAN gateway — even if DSH is not installed on that machine.
-- **Can I hide modules I do not use?** Yes. Go to **Settings › Interface › Simple mode** to hide Companion Room, Tavern, Pets, Whale Island, or Community without deleting any data.
-- **What about privacy and stats?** Model traffic only goes to your configured provider. Anonymous aggregate stats can be turned off anytime under **Settings › Privacy and sharing** (always off on HarmonyOS) and never include prompts, chats, keys, or files. More in [Troubleshooting & FAQ](docs/guide/en/11-faq.md).
+## 下个版本：iOS 本地插件导入
 
-</details>
+**优先计划，尚未实现或包含在当前 IPA 中。** 当前源码中的本地 `.tgz` 插件导入入口仅向 Android 本机引擎开放，iOS 不能直接使用这个入口。
 
-## Privacy and risks
+- 在 iOS 插件管理页面提供“导入本地插件”，从系统“文件”中选择插件包。
+- 优先支持 `npm pack` 生成的 `.tgz` 插件包，显示包名、版本和安装目标，确认后安装到本机引擎。
+- 明确提示包格式不正确、插件不兼容和安装失败；成功后刷新插件列表，支持已有的启停与卸载操作。
+- 验证 iOS 文件访问、沙盒内持久化和引擎加载链路，完成真机导入与重启后加载测试后再发版。
 
-AI outputs and tool calls can make mistakes or be misled by untrusted pages or files, and commands or phone control affect real data and accounts. Keep default safeguards on sensitive devices ([phone-control guide](docs/guide/en/04-phone-control.md)), check previews before sharing, and back up important files. Provided "as is" under [LICENSE](LICENSE) sections 15–17.
+当前不承诺 `.zip`、任意目录或含额外原生二进制的插件都能导入；具体兼容范围会随实现和测试结果在中文 Release 中说明。
 
-## Community and contributing
+## 自行编译
 
-External pull requests are currently closed; bug reports and suggestions are welcome in [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) ([CONTRIBUTING.en.md](CONTRIBUTING.en.md)). Plugin authors can start with the [plugin guides](docs/plugins/en/README.md) and [SDK](sdk/plugin-kit/README.en.md). Please report security issues privately via [SECURITY.en.md](SECURITY.en.md).
+打开本 Fork 的 [Build iOS IPA 工作流](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-ipa.yml)，选择 `ipa` 分支后手动运行。成功后在该次运行的 Artifacts 下载 `ios-unsigned-ipa`；自动编译不会自动发布 Release。
 
-<a id="community"></a>
+本地编译需要 macOS 和 Xcode，详见 [iOS 构建说明](app/ios/README.md)。工作流与工具链配置以 [.github/workflows/ios-compile.yml](.github/workflows/ios-compile.yml) 为准。
 
-- **Forum:** [forum.chimneys.ai](https://forum.chimneys.ai) · **QQ Group:** `1132118290` ([join](https://qm.qq.com/q/OEy2RqZnqY)) · **WeChat Group:** scan below (refreshed weekly)
-- **Companion project:** **[DSH-TUI](https://tui.chimneys.ai/)** ([GitHub](https://github.com/ccch1mneyyy/dsh-TUI)) — terminal UI for DeepSeek Harness by the same author.
+## 使用与开发文档
 
-<p align="center">
-  <a href="https://qm.qq.com/q/OEy2RqZnqY"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-qq-en-dark.webp"><img src="docs/assets/qr-qq-en-light.webp" width="260" alt="QQ group DSH-Go!!, number 1132118290"></picture></a>&emsp;&emsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-wechat-en-dark.webp"><img src="docs/assets/qr-wechat-en-light.webp" width="260" alt="WeChat group DSHGo 2群"></picture>
-</p>
+- [使用指南](docs/guide/README.md)
+- [架构与代码地图](docs/architecture.md)
+- [插件开发与安装说明](docs/plugins/README.md)
+- [贡献与开发环境](CONTRIBUTING.md)
+- [第三方声明](THIRD_PARTY_NOTICES.md)
 
-## License and credits
+## 许可证与致谢
 
-- **Code:** Core is licensed under [AGPL-3.0](LICENSE); `sdk/` and `examples/` are **MIT**. Third-party notices live in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Brand and assets:** The DSH Go name, logo, and mascots (Deepy and Whale girl) are not covered by AGPL-3.0; please use your own name and assets when shipping modified builds ([ASSETS.md](ASSETS.md)).
-- **Derivatives:** Forking to learn or self-host is welcome. Before publishing a derivative product, please message [ccch1mneyyy](https://github.com/ccch1mneyyy) via [Issues](https://github.com/ccch1mneyyy/dsh-go/issues) or the [community](#community) and link back to this repo.
-- **Credits:** [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), [DSH-TUI](https://github.com/ccch1mneyyy/dsh-TUI), and [ds-harness-remote](https://github.com/liguobao/ds-harness-remote).
-
-<p align="center"><sub>DSH Go is an unofficial community client and is not affiliated with or endorsed by DeepSeek.</sub></p>
+遵循 [AGPL-3.0](LICENSE)，保留上游版权、署名和第三方许可要求。感谢 DSH-Go、DeepSeek Harness 及所有上游贡献者。
