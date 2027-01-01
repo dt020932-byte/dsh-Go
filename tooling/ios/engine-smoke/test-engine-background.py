@@ -149,7 +149,10 @@ try:
         swift.write_text('import Foundation\n' + production + fixture)
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
         thread.start()
-        run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}', str(ready_marker)], check=True, text=True, capture_output=True, timeout=60)
+        run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}', str(ready_marker)], text=True, capture_output=True, timeout=60)
+        sys.stdout.write(run.stdout)
+        sys.stderr.write(run.stderr)
+        run.check_returncode()
     seen = [json.loads(line) for line in run.stdout.splitlines()]
     assert seen.pop(0)['name'] == 'initial-foreground'
     assert len(seen) == 26, 'all source transitions must be acknowledged'
