@@ -59,6 +59,8 @@ jobs:
         run: |
           version=$(python3 -c 'import json; print(json.load(open("runtime/tawcroot/source.json"))["ndkVersion"])')
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$version" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$version" >> "$GITHUB_ENV"
       - name: Restore runtime downloads
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
