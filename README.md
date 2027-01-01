@@ -8,6 +8,8 @@
 
 ## 下载与安装
 
+**iOS 已知问题：** `0.0.1-alpha.1` 可能在首次就绪前被恢复逻辑反复重启，未连接时本地插件按钮也会隐藏。源码中的 `0.0.1-alpha.2` 正在构建验证，修复上述问题；修复包发布前不要把旧 IPA 当成已修复版本。
+
 - [0.0.1-alpha.1 双端测试版与下载附件](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.0.1-alpha.1)
 - [本 Fork 全部 Releases](https://github.com/dt020932-byte/dsh-Go/releases)
 - [iOS 构建](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-ipa.yml) · [Android 构建](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-apk.yml)

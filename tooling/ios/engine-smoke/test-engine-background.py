@@ -72,7 +72,7 @@ fixture = r'''
         if failedProbes == 2 { allowServer() }
       }
     }, lostServer: {
-      precondition(lifecycle.status()["acknowledgedRevision"] != nil, "initial startup must not restart before readiness")
+      precondition(lifecycle.status()["acknowledgedRevision"] as? Int != nil, "initial startup must not restart before readiness")
       restarts += 1
       allowServer()
     })

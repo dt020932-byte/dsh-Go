@@ -8,6 +8,8 @@ It is based on [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go), with
 
 ## Download and install
 
+**Known iOS issue:** `0.0.1-alpha.1` can be repeatedly restarted by recovery before initial readiness, and hides the local import action while disconnected. The source version `0.0.1-alpha.2` addresses both issues and is undergoing build validation; the existing IPA does not contain these fixes.
+
 - [0.0.1-alpha.1 test release and assets for both platforms](https://github.com/dt020932-byte/dsh-Go/releases/tag/v0.0.1-alpha.1)
 - [All releases in this fork](https://github.com/dt020932-byte/dsh-Go/releases)
 - [iOS builds](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-ipa.yml) · [Android builds](https://github.com/dt020932-byte/dsh-Go/actions/workflows/build-apk.yml)
