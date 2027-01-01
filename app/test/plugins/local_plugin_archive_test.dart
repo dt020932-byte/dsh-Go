@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:dsh_app/share_code/guest_fs.dart';
 import 'package:dsh_app/state/plugins/local_plugin_archive.dart';
+import 'package:dsh_app/state/plugins/local_plugin_gzip.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _imports = '/root/.dsh/profiles/web/.dsh-go-imports';
@@ -38,6 +39,30 @@ List<int> _pack(List<ArchiveFile> manifests, {String patch = '{}\n'}) {
     ..add(ArchiveFile.string('package/cordis.patch.yml', patch))
     ..finish();
   return gzip.encode(output.getBytes());
+}
+
+List<int> _withGzipHeader(List<int> bytes) {
+  final header = [
+    ...bytes.sublist(0, 3),
+    0x1e,
+    ...bytes.sublist(4, 10),
+    3,
+    0,
+    1,
+    2,
+    3,
+    ...utf8.encode('fixture.tar'),
+    0,
+    ...utf8.encode('fixture comment'),
+    0,
+  ];
+  final checksum = getCrc32(header);
+  return [
+    ...header,
+    checksum & 0xff,
+    (checksum >> 8) & 0xff,
+    ...bytes.sublist(10),
+  ];
 }
 
 void main() {
@@ -160,8 +185,156 @@ void main() {
     expect(await source.readAsBytes(), bytes);
   });
 
+  for (final padding in [1, 8, 512]) {
+    test('accepts $padding trailing gzip padding bytes', () async {
+      final bytes = [
+        ..._pack([_manifest()]),
+        ...List.filled(padding, 0),
+      ];
+      final source = await writeSource(bytes);
+      final staged = await LocalPluginArchive.stage(source, guest);
+
+      expect(staged.name, _name);
+      final normalized = await guest.file(staged.spec).readAsBytes();
+      expect(normalized, isNot(bytes));
+      expect(gzip.decode(normalized), gzip.decode(_pack([_manifest()])));
+      expect(await source.readAsBytes(), bytes);
+    });
+  }
+
+  test('accepts concatenated gzip members followed by padding', () async {
+    final tar = gzip.decode(_pack([_manifest()]));
+    final middle = tar.length ~/ 2;
+    final bytes = [
+      ...gzip.encode([]),
+      ...gzip.encode(tar.sublist(0, middle)),
+      ...gzip.encode(tar.sublist(middle)),
+      ...gzip.encode([]),
+      ...List.filled(512, 0),
+    ];
+    final source = await writeSource(bytes);
+    final staged = await LocalPluginArchive.stage(source, guest);
+
+    expect(staged.name, _name);
+    expect(gzip.decode(await guest.file(staged.spec).readAsBytes()), tar);
+    expect(await source.readAsBytes(), bytes);
+  });
+
+  test(
+    'accepts optional gzip header fields and checksum with padding',
+    () async {
+      final bytes = [
+        ..._withGzipHeader(_pack([_manifest()])),
+        ...List.filled(512, 0),
+      ];
+      final source = await writeSource(bytes);
+      final staged = await LocalPluginArchive.stage(source, guest);
+
+      expect(staged.name, _name);
+      final normalized = await guest.file(staged.spec).readAsBytes();
+      expect(gzip.decode(normalized), gzip.decode(_pack([_manifest()])));
+      expect(await source.readAsBytes(), bytes);
+    },
+  );
+
+  test('enforces the decoded size limit across gzip members', () {
+    final member = gzip.encode(List.filled(65536, 42));
+    final output = OutputMemoryStream();
+
+    expect(
+      () => decodeLocalPluginGzip(
+        InputMemoryStream([...member, ...member]),
+        output,
+        maxOutputSize: 65536,
+      ),
+      throwsA(isA<ArchiveLimitException>()),
+    );
+    expect(output.length, 65536);
+  });
+
+  test('accepts multiple output chunks up to the decoded size limit', () {
+    final payload = List.generate(3 * 1024 * 1024, (index) => index % 251);
+    final output = OutputMemoryStream();
+
+    decodeLocalPluginGzip(
+      InputMemoryStream(gzip.encode(payload)),
+      output,
+      maxOutputSize: payload.length,
+    );
+
+    expect(output.getBytes(), payload);
+  });
+
   final invalidFixtures = <String, (List<int> Function(), String)>{
     'damaged gzip': (() => [0x1f, 0x8b, 0x08], 'invalid'),
+    'empty gzip': (() => [], 'invalid'),
+    'gzip header checksum mismatch': (
+      () {
+        final bytes = _withGzipHeader(_pack([_manifest()]));
+        bytes[12] ^= 1;
+        return [...bytes, ...List.filled(512, 0)];
+      },
+      'invalid',
+    ),
+    'truncated gzip extra field': (
+      () => [0x1f, 0x8b, 8, 4, ...List.filled(6, 0), 0xff, 0xff],
+      'invalid',
+    ),
+    'unterminated gzip filename': (
+      () => [0x1f, 0x8b, 8, 8, ...List.filled(6, 0), 42],
+      'invalid',
+    ),
+    'reserved gzip flags': (
+      () {
+        final bytes = _pack([_manifest()]);
+        bytes[3] |= 0x20;
+        return bytes;
+      },
+      'invalid',
+    ),
+    'gzip CRC mismatch with padding': (
+      () {
+        final bytes = _pack([_manifest()]);
+        bytes[bytes.length - 8] ^= 1;
+        return [...bytes, ...List.filled(512, 0)];
+      },
+      'invalid',
+    ),
+    'gzip length mismatch with padding': (
+      () {
+        final bytes = _pack([_manifest()]);
+        bytes[bytes.length - 4] ^= 1;
+        return [...bytes, ...List.filled(512, 0)];
+      },
+      'invalid',
+    ),
+    'truncated gzip trailer': (
+      () {
+        final bytes = _pack([_manifest()]);
+        return bytes.sublist(0, bytes.length - 1);
+      },
+      'invalid',
+    ),
+    'nonzero data after gzip': (
+      () => [
+        ..._pack([_manifest()]),
+        ...List.filled(512, 0),
+        1,
+      ],
+      'invalid',
+    ),
+    'damaged second gzip member': (
+      () {
+        final bytes = gzip.encode([]);
+        bytes[bytes.length - 8] ^= 1;
+        return [
+          ..._pack([_manifest()]),
+          ...bytes,
+          ...List.filled(8, 0),
+        ];
+      },
+      'invalid',
+    ),
     'invalid tar in valid gzip': (
       () => gzip.encode(utf8.encode('not a tar archive')),
       'invalidTar',

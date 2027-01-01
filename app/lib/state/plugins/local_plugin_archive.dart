@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:archive/archive_io.dart';
 
 import '../../share_code/guest_fs.dart';
+import 'local_plugin_gzip.dart';
 
 enum LocalPluginArchiveProblem implements Exception {
   invalid,
@@ -66,18 +67,16 @@ class LocalPluginArchive {
     final packed = File('$path.normalized.tgz');
     var formatProblem = LocalPluginArchiveProblem.invalid;
     try {
+      final bool gzipCanonical;
       final compressed = InputFileStream(path);
       try {
         final output = OutputFileStream(tar.path);
         try {
-          if (!const GZipDecoder().decodeStream(
+          gzipCanonical = decodeLocalPluginGzip(
             compressed,
             output,
-            verify: true,
             maxOutputSize: _tarLimit,
-          )) {
-            throw LocalPluginArchiveProblem.invalid;
-          }
+          );
         } finally {
           output.closeSync();
         }
@@ -210,7 +209,11 @@ class LocalPluginArchive {
           source.closeSync();
           output.closeSync();
         }
-        final sourceTar = InputFileStream(normalized.path);
+      }
+      if (!canonical || root != 'package/' || !gzipCanonical) {
+        final sourceTar = InputFileStream(
+          normalized.existsSync() ? normalized.path : tar.path,
+        );
         final gzip = OutputFileStream(packed.path);
         try {
           const GZipEncoder().encodeStream(sourceTar, gzip);
