@@ -130,7 +130,6 @@ def serve():
     server.server_activate()
     server.serve_forever()
 thread = threading.Thread(target=serve, daemon=True)
-thread.start()
 try:
     with tempfile.TemporaryDirectory(prefix='dsh-engine-background-') as temporary:
         temporary = Path(temporary)
@@ -138,6 +137,7 @@ try:
         executable = temporary / 'check'
         swift.write_text('import Foundation\n' + production + fixture)
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
+        thread.start()
         run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}'], check=True, text=True, capture_output=True, timeout=60)
     seen = [json.loads(line) for line in run.stdout.splitlines()]
     assert seen.pop(0)['name'] == 'initial-foreground'
