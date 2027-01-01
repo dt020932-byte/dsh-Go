@@ -180,6 +180,8 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       if (mounted) {
         messenger?.showBriefNotice(switch (error) {
           LocalPluginArchiveProblem.invalid => l10n.pluginsImportLocalInvalid,
+          LocalPluginArchiveProblem.invalidTar => l10n.pluginsImportLocalInvalidTar,
+          LocalPluginArchiveProblem.unsafePath => l10n.pluginsImportLocalUnsafePath,
           LocalPluginArchiveProblem.manifest => l10n.pluginsImportLocalManifest,
           LocalPluginArchiveProblem.missingBundle => l10n.pluginsImportLocalMissingBundle,
           LocalPluginArchiveProblem.tooLarge => l10n.pluginsImportLocalTooLarge,

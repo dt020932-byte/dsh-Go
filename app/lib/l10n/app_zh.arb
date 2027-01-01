@@ -13629,7 +13629,9 @@
       }
     }
   },
-  "pluginsImportLocalInvalid": "无法读取有效的 gzip/tar 压缩包，或包内路径不安全。支持 .tgz、.tar.gz 以及重命名的同格式文件。",
+  "pluginsImportLocalInvalid": "无法解压 gzip 数据：文件可能已损坏、下载不完整，或并非 gzip 压缩包。",
+  "pluginsImportLocalInvalidTar": "gzip 已解压，但无法读取其中的 tar 数据：归档头或校验和无效。",
+  "pluginsImportLocalUnsafePath": "包内含绝对路径、越界路径或链接，无法安全导入。请让作者提供不含链接的 npm 安装包。",
   "pluginsImportLocalManifest": "找不到有效的 package.json，或包名、版本、目录布局不符合插件格式。",
   "pluginsImportLocalMissingBundle": "这是压缩包，但缺少 DSH 插件声明 dsh.bundle。请使用插件作者提供的 DSH 安装包。",
   "pluginsImportLocalTooLarge": "插件包过大：压缩包上限 64 MB，解压后上限 128 MB。",

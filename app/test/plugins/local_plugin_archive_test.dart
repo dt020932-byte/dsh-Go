@@ -140,26 +140,70 @@ void main() {
     },
   );
 
-  final invalidFixtures = <String, List<int> Function()>{
-    'damaged gzip': () => [0x1f, 0x8b, 0x08],
-    'missing dsh.bundle': () => _pack([_manifest(withBundle: false)]),
-    'duplicate package/package.json': () =>
-        _pack([_manifest(), _manifest(name: '@dsh-test/other-plugin')]),
+  test('normalizes repeated path separators accepted by Android', () async {
+    final bytes = _pack([
+      ArchiveFile.directory('package///'),
+      _manifest(path: 'package//package.json'),
+      ArchiveFile.string('package//lib///index.js', 'export default 42;'),
+    ]);
+    final source = await writeSource(bytes);
+    final staged = await LocalPluginArchive.stage(source, guest);
+    final normalized = TarDecoder().decodeBytes(
+      gzip.decode(await guest.file(staged.spec).readAsBytes()),
+      verify: true,
+    );
+    expect(staged.name, _name);
+    expect(
+      normalized.files.map((entry) => entry.name),
+      containsAll(['package/package.json', 'package/lib/index.js']),
+    );
+    expect(await source.readAsBytes(), bytes);
+  });
+
+  final invalidFixtures = <String, (List<int> Function(), String)>{
+    'damaged gzip': (() => [0x1f, 0x8b, 0x08], 'invalid'),
+    'invalid tar in valid gzip': (
+      () => gzip.encode(utf8.encode('not a tar archive')),
+      'invalidTar',
+    ),
+    'traversal': (
+      () => _pack([_manifest(), ArchiveFile.string('package/../escape', 'x')]),
+      'unsafePath',
+    ),
+    'absolute path': (
+      () => _pack([_manifest(), ArchiveFile.string('/escape', 'x')]),
+      'unsafePath',
+    ),
+    'symbolic link': (
+      () => _pack([
+        _manifest(),
+        ArchiveFile.symlink('package/link', '../../escape'),
+      ]),
+      'unsafePath',
+    ),
+    'missing dsh.bundle': (
+      () => _pack([_manifest(withBundle: false)]),
+      'missingBundle',
+    ),
+    'duplicate package/package.json': (
+      () => _pack([_manifest(), _manifest(name: '@dsh-test/other-plugin')]),
+      'manifest',
+    ),
   };
 
   for (final fixture in invalidFixtures.entries) {
     test('rejects ${fixture.key} without leaving a staged copy', () async {
-      final bytes = fixture.value();
+      final bytes = fixture.value.$1();
       final source = await writeSource(bytes);
 
       await expectLater(
         LocalPluginArchive.stage(source, guest),
         throwsA(
-          fixture.key == 'missing dsh.bundle'
-              ? LocalPluginArchiveProblem.missingBundle
-              : fixture.key == 'duplicate package/package.json'
-              ? LocalPluginArchiveProblem.manifest
-              : LocalPluginArchiveProblem.invalid,
+          isA<LocalPluginArchiveProblem>().having(
+            (problem) => problem.name,
+            'problem',
+            fixture.value.$2,
+          ),
         ),
       );
 

@@ -8,6 +8,8 @@ import '../../share_code/guest_fs.dart';
 
 enum LocalPluginArchiveProblem implements Exception {
   invalid,
+  invalidTar,
+  unsafePath,
   manifest,
   missingBundle,
   tooLarge,
@@ -62,6 +64,7 @@ class LocalPluginArchive {
     final tar = File('$path.tar');
     final normalized = File('$path.normalized.tar');
     final packed = File('$path.normalized.tgz');
+    var formatProblem = LocalPluginArchiveProblem.invalid;
     try {
       final compressed = InputFileStream(path);
       try {
@@ -82,27 +85,30 @@ class LocalPluginArchive {
         compressed.closeSync();
       }
 
+      formatProblem = LocalPluginArchiveProblem.invalidTar;
       Map<String, dynamic>? manifest;
       String? manifestPath;
       final paths = <String>[];
       var canonical = true;
       String entryPath(ArchiveFile entry) {
         var name = entry.name;
+        if (name.startsWith('/') ||
+            name.contains(r'\') ||
+            name.contains('\u0000') ||
+            entry.isSymbolicLink) {
+          throw LocalPluginArchiveProblem.unsafePath;
+        }
         while (name.startsWith('./')) {
           name = name.substring(2);
         }
-        if (name.endsWith('/')) name = name.substring(0, name.length - 1);
         if ((name.isEmpty || name == '.') && !entry.isFile) return '';
-        if (name.isEmpty ||
-            name.contains(r'\') ||
-            name.contains('\u0000') ||
-            name
-                .split('/')
-                .any((part) => part.isEmpty || part == '.' || part == '..') ||
-            entry.isSymbolicLink) {
-          throw LocalPluginArchiveProblem.invalid;
+        // Android ignores empty path segments. Normalize them in the staged
+        // copy, while refusing absolute paths and traversal before extraction.
+        final parts = name.split('/').where((part) => part.isNotEmpty).toList();
+        if (parts.isEmpty || parts.any((part) => part == '.' || part == '..')) {
+          throw LocalPluginArchiveProblem.unsafePath;
         }
-        return name;
+        return parts.join('/');
       }
 
       final input = InputFileStream(tar.path);
@@ -136,9 +142,14 @@ class LocalPluginArchive {
             if (entry.size > _manifestLimit) {
               throw LocalPluginArchiveProblem.tooLarge;
             }
-            final value = jsonDecode(
-              utf8.decode(entry.content).replaceFirst(RegExp(r'^\uFEFF'), ''),
-            );
+            dynamic value;
+            try {
+              value = jsonDecode(
+                utf8.decode(entry.content).replaceFirst(RegExp(r'^\uFEFF'), ''),
+              );
+            } on FormatException {
+              throw LocalPluginArchiveProblem.manifest;
+            }
             if (value is! Map<String, dynamic>) {
               throw LocalPluginArchiveProblem.manifest;
             }
@@ -171,7 +182,7 @@ class LocalPluginArchive {
             name != root.substring(0, root.length - 1) &&
             !name.startsWith(root),
       )) {
-        throw LocalPluginArchiveProblem.invalid;
+        throw LocalPluginArchiveProblem.manifest;
       }
       if (!canonical || root != 'package/') {
         // Only rewrite our staged snapshot. The selected source is never changed.
@@ -216,9 +227,9 @@ class LocalPluginArchive {
     } on ArchiveLimitException {
       throw LocalPluginArchiveProblem.tooLarge;
     } on ArchiveException {
-      throw LocalPluginArchiveProblem.invalid;
+      throw formatProblem;
     } on FormatException {
-      throw LocalPluginArchiveProblem.invalid;
+      throw formatProblem;
     } finally {
       if (tar.existsSync()) tar.deleteSync();
       if (normalized.existsSync()) normalized.deleteSync();
