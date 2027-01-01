@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if sys.platform != 'darwin':
@@ -25,6 +26,15 @@ class Peer(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == '/stop':
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            def stop():
+                self.server.shutdown()
+                self.server.server_close()
+            threading.Thread(target=stop, daemon=True).start()
+            return
         self.send_response(303)
         self.send_header('Set-Cookie', 'dsh-auth-test=synthetic')
         self.end_headers()
@@ -52,10 +62,11 @@ fixture = r'''
 @main struct BackgroundFixture {
   static func main() throws {
     let queue = DispatchQueue(label: "engine-background-fixture")
-    let lifecycle = EngineLifecycle(queue: queue, updateNative: { _, _ in }, changed: {}, lostServer: {})
+    var restarts = 0
+    let lifecycle = EngineLifecycle(queue: queue, updateNative: { _, _ in }, changed: {}, lostServer: { restarts += 1 })
     func phase(_ name: String, _ change: () -> Void) throws {
       queue.sync(execute: change)
-      let deadline = Date().addingTimeInterval(5)
+      let deadline = Date().addingTimeInterval(10)
       while Date() < deadline {
         let state = queue.sync { lifecycle.status() }
         if let revision = state["revision"] as? Int,
@@ -68,7 +79,10 @@ fixture = r'''
       }
       throw NSError(domain: "background-fixture", code: 1)
     }
-    try phase("background-idle") { lifecycle.runtime(baseUrl: CommandLine.arguments[1], token: "synthetic") }
+    queue.sync { lifecycle.observe(foreground: true) }
+    try phase("initial-foreground") { lifecycle.runtime(baseUrl: CommandLine.arguments[1], token: "synthetic") }
+    precondition(queue.sync { restarts == 0 }, "initial startup must not restart a server that has not acknowledged readiness")
+    try phase("background-idle") { lifecycle.observe(foreground: false) }
     try phase("pip") { lifecycle.observe(pictureInPicture: true) }
     try phase("both") { lifecycle.observe(continued: true) }
     try phase("continued-survives-pip-stop") { lifecycle.observe(pictureInPicture: false) }
@@ -97,13 +111,25 @@ fixture = r'''
     try phase("voice-call-off") { lifecycle.observe(voiceCall: false) }
     try phase("foreground") { lifecycle.observe(foreground: true) }
     try phase("background-again") { lifecycle.observe(foreground: false) }
+    let stopped = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: URL(string: CommandLine.arguments[1] + "/stop")!) { _, _, _ in stopped.signal() }.resume()
+    precondition(stopped.wait(timeout: .now() + 5) == .success)
+    queue.sync { lifecycle.observe(foreground: true) }
+    let deadline = Date().addingTimeInterval(5)
+    while Date() < deadline && queue.sync(execute: { restarts == 0 }) { Thread.sleep(forTimeInterval: 0.01) }
+    precondition(queue.sync { restarts == 1 }, "a previously ready listener must still recover after connection loss")
     queue.sync { lifecycle.runtime(baseUrl: nil, token: nil) }
   }
 }
 '''
 
-server = ThreadingHTTPServer(('127.0.0.1', 0), Peer)
-thread = threading.Thread(target=server.serve_forever, daemon=True)
+server = ThreadingHTTPServer(('127.0.0.1', 0), Peer, bind_and_activate=False)
+server.server_bind()
+def serve():
+    time.sleep(3)
+    server.server_activate()
+    server.serve_forever()
+thread = threading.Thread(target=serve, daemon=True)
 thread.start()
 try:
     with tempfile.TemporaryDirectory(prefix='dsh-engine-background-') as temporary:
@@ -114,6 +140,7 @@ try:
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
         run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}'], check=True, text=True, capture_output=True, timeout=60)
     seen = [json.loads(line) for line in run.stdout.splitlines()]
+    assert seen.pop(0)['name'] == 'initial-foreground'
     assert len(seen) == 26, 'all source transitions must be acknowledged'
     granted = {
         'pip', 'both', 'continued-survives-pip-stop', 'both-again', 'pip-survives-continued-stop',

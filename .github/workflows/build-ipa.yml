@@ -9,7 +9,17 @@ permissions:
   contents: read
 
 jobs:
+  lifecycle:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 tooling/ios/engine-smoke/test-engine-background.py
+          python3 tooling/ios/engine-smoke/test-background-protection.py
   archive:
+    needs: lifecycle
     uses: ./.github/workflows/ios-compile.yml
     with:
       archive_only: true
