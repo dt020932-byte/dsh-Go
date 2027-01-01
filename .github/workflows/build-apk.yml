@@ -26,6 +26,7 @@ jobs:
       UBUNTU_ARCHIVE_AMD64: https://archive.ubuntu.com/ubuntu
       NODE_MIRROR: https://nodejs.org/dist
       NPM_REGISTRY: https://registry.npmjs.org
+      DSH_MAVEN_MIRRORS: '0'
       GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.vfs.watch=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
