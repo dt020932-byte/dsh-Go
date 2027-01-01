@@ -63,10 +63,18 @@ fixture = r'''
   static func main() throws {
     let queue = DispatchQueue(label: "engine-background-fixture")
     var restarts = 0
-    let lifecycle = EngineLifecycle(queue: queue, updateNative: { _, _ in }, changed: {}, lostServer: { restarts += 1 })
+    var failedProbes = 0
+    var lifecycle: EngineLifecycle!
+    let allowServer = { _ = FileManager.default.createFile(atPath: CommandLine.arguments[2], contents: Data()) }
+    lifecycle = EngineLifecycle(queue: queue, updateNative: { _, _ in }, changed: {
+      if lifecycle.failure != nil {
+        failedProbes += 1
+        if failedProbes == 2 { allowServer() }
+      }
+    }, lostServer: { restarts += 1; allowServer() })
     func phase(_ name: String, _ change: () -> Void) throws {
       queue.sync(execute: change)
-      let deadline = Date().addingTimeInterval(10)
+      let deadline = Date().addingTimeInterval(25)
       while Date() < deadline {
         let state = queue.sync { lifecycle.status() }
         if let revision = state["revision"] as? Int,
@@ -126,7 +134,9 @@ fixture = r'''
 server = ThreadingHTTPServer(('127.0.0.1', 0), Peer, bind_and_activate=False)
 server.server_bind()
 def serve():
-    time.sleep(3)
+    deadline = time.monotonic() + 15
+    while not ready_marker.exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
     server.server_activate()
     server.serve_forever()
 thread = threading.Thread(target=serve, daemon=True)
@@ -135,10 +145,11 @@ try:
         temporary = Path(temporary)
         swift = temporary / 'check.swift'
         executable = temporary / 'check'
+        ready_marker = temporary / 'allow-server'
         swift.write_text('import Foundation\n' + production + fixture)
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
         thread.start()
-        run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}'], check=True, text=True, capture_output=True, timeout=60)
+        run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}', str(ready_marker)], check=True, text=True, capture_output=True, timeout=60)
     seen = [json.loads(line) for line in run.stdout.splitlines()]
     assert seen.pop(0)['name'] == 'initial-foreground'
     assert len(seen) == 26, 'all source transitions must be acknowledged'
