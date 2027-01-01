@@ -126,18 +126,22 @@ class LocalPluginArchive {
             if (manifestPath != null) {
               final depth = manifestPath!.split('/').length;
               if (depth < parts.length) return;
-              if (depth == parts.length)
+              if (depth == parts.length) {
                 throw LocalPluginArchiveProblem.manifest;
+              }
             }
-            if (!entry.isFile || entry.size < 1)
+            if (!entry.isFile || entry.size < 1) {
               throw LocalPluginArchiveProblem.manifest;
-            if (entry.size > _manifestLimit)
+            }
+            if (entry.size > _manifestLimit) {
               throw LocalPluginArchiveProblem.tooLarge;
+            }
             final value = jsonDecode(
               utf8.decode(entry.content).replaceFirst(RegExp(r'^\uFEFF'), ''),
             );
-            if (value is! Map<String, dynamic>)
+            if (value is! Map<String, dynamic>) {
               throw LocalPluginArchiveProblem.manifest;
+            }
             manifest = value;
             manifestPath = name;
           },
@@ -156,8 +160,9 @@ class LocalPluginArchive {
           !_version.hasMatch(version)) {
         throw LocalPluginArchiveProblem.manifest;
       }
-      if (dsh is! Map || dsh['bundle'] is! Map)
+      if (dsh is! Map || dsh['bundle'] is! Map) {
         throw LocalPluginArchiveProblem.missingBundle;
+      }
       final slash = manifestPath!.lastIndexOf('/');
       final root = slash < 0 ? '' : manifestPath!.substring(0, slash + 1);
       if (paths.any(
@@ -182,8 +187,9 @@ class LocalPluginArchive {
               final name = entryPath(entry);
               if (name.isEmpty ||
                   (root.isNotEmpty &&
-                      name == root.substring(0, root.length - 1)))
+                      name == root.substring(0, root.length - 1))) {
                 return;
+              }
               entry.name = 'package/${name.substring(root.length)}';
               encoder.add(entry);
             },
@@ -201,8 +207,9 @@ class LocalPluginArchive {
           sourceTar.closeSync();
           gzip.closeSync();
         }
-        if (packed.lengthSync() > _archiveLimit)
+        if (packed.lengthSync() > _archiveLimit) {
           throw LocalPluginArchiveProblem.tooLarge;
+        }
         packed.renameSync(path);
       }
       return (name: name, version: version);
