@@ -50,6 +50,10 @@ jobs:
           flutter gen-l10n
           flutter analyze lib/ui/plugins/plugins_screen.dart lib/state/plugins/local_plugin_archive.dart test/plugins/local_plugin_archive_test.dart test/plugins/plugins_screen_test.dart
           flutter test test/plugins/local_plugin_archive_test.dart test/plugins/plugins_screen_test.dart
+      - name: Install pinned Android NDK
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("runtime/tawcroot/source.json"))["ndkVersion"])')
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
       - name: Restore runtime downloads
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
