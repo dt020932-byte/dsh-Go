@@ -187,17 +187,16 @@ void main() {
 
   for (final padding in [1, 8, 512]) {
     test('accepts $padding trailing gzip padding bytes', () async {
-      final bytes = [
-        ..._pack([_manifest()]),
-        ...List.filled(padding, 0),
-      ];
+      // Repacking would give the TAR entries new modification times.
+      final original = _pack([_manifest()]);
+      final bytes = [...original, ...List.filled(padding, 0)];
       final source = await writeSource(bytes);
       final staged = await LocalPluginArchive.stage(source, guest);
 
       expect(staged.name, _name);
       final normalized = await guest.file(staged.spec).readAsBytes();
       expect(normalized, isNot(bytes));
-      expect(gzip.decode(normalized), gzip.decode(_pack([_manifest()])));
+      expect(gzip.decode(normalized), gzip.decode(original));
       expect(await source.readAsBytes(), bytes);
     });
   }
@@ -223,16 +222,14 @@ void main() {
   test(
     'accepts optional gzip header fields and checksum with padding',
     () async {
-      final bytes = [
-        ..._withGzipHeader(_pack([_manifest()])),
-        ...List.filled(512, 0),
-      ];
+      final original = _pack([_manifest()]);
+      final bytes = [..._withGzipHeader(original), ...List.filled(512, 0)];
       final source = await writeSource(bytes);
       final staged = await LocalPluginArchive.stage(source, guest);
 
       expect(staged.name, _name);
       final normalized = await guest.file(staged.spec).readAsBytes();
-      expect(gzip.decode(normalized), gzip.decode(_pack([_manifest()])));
+      expect(gzip.decode(normalized), gzip.decode(original));
       expect(await source.readAsBytes(), bytes);
     },
   );
