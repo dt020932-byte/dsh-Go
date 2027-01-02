@@ -201,9 +201,8 @@ class _Plugins extends ConsumerWidget {
       }
     }
     if (rows.isEmpty) return const SizedBox.shrink();
-    final sourceName = source.id == CommunityMarketSourceId.dshMarketPro
-        ? l10n.marketSourcePro
-        : l10n.marketSourceDshfind;
+    final sourceName = source.isCustom ? source.canonicalUrl.host :
+        (source.id == CommunityMarketSourceId.dshMarketPro ? l10n.marketSourcePro : l10n.marketSourceDshfind);
     return SettingsSection(
       title: l10n.botsFeaturedPlugins,
       footer: Text(l10n.botsPluginSource(sourceName)),

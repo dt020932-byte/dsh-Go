@@ -25,6 +25,12 @@ ATTACHMENTS = 'node_modules/@deepseek-ai/dsh-attachment-local/lib/index.js'
 IMAGE_CODEC = 'node_modules/@deepseek-ai/dsh-attachment-local/lib/ios-sharp.cjs'
 WORKER_ENV = 'runtime/ios/process/worker-env.mjs'
 PRELOAD = 'runtime/ohos/preload.mjs'
+INSTALL_MANIFEST = 'node_modules/@deepseek-ai/dsh/package.json'
+PLUGIN_MANAGER = 'node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js'
+DESKTOP_PATCHES = {
+    'node_modules/@deepseek-ai/dsh-web-app/cua.patch.yml': (('cua-macos', 'darwin', 8), ('cua-windows', 'win32', 8)),
+    'node_modules/@deepseek-ai/dsh-cua-mcp/cordis.patch.yml': (('cua-mcp-provider', 'darwin', 4), ('cua-mcp-provider-windows', 'win32', 4)),
+}
 RELOCATION_FILES = ('runtime/ios/storage/relocate.mjs', 'runtime/ios/storage/preload.mjs')
 PRELOAD_BEFORE = "await import('./publication/preload.mjs');\n"
 PRELOAD_AFTER = PRELOAD_BEFORE + "await import('../ios/storage/preload.mjs');\n"
@@ -236,6 +242,49 @@ def diagnostics_for_ios(name, original):
     return data
 
 
+def github_backend_for_ios(data):
+    # The iOS backend downloads commit-pinned archives itself. The upstream
+    # manager's git CLI probes would fail before it ever reaches that backend.
+    for signature, answer in (('checkGithubConnection', 'void 0'), ('chooseGitTransport', 'spec.spec')):
+        before = f'async function {signature}(spec, dir, options) {{\n'
+        after = before + f'\tif (process.platform === "openharmony" && ohosPluginPackages()?.accepts(spec.spec)) return {answer};\n'
+        if data.count(after.encode()) == 1:
+            continue
+        if data.count(before.encode()) != 1:
+            raise ValueError('iOS GitHub preflight differs from pinned manager: ' + signature)
+        data = data.replace(before.encode(), after.encode())
+    return data
+
+
+def builtin_installation_manifest(data):
+    manifest = json.loads(data)
+    # DSH restricts plugin imports to its declared installation dependency graph.
+    manifest['dependencies']['billion-context'] = '0.1.219'
+    return (json.dumps(manifest, indent=2, ensure_ascii=False) + '\n').encode()
+
+
+def desktop_rows_for_ios(name, data):
+    # Missing desktop providers otherwise make the config ownership proof fail
+    # for every installed plugin. Remove only their platform-disabled rows.
+    for row_id, platform, width in DESKTOP_PATCHES[name]:
+        indent = ' ' * width
+        module = 'macos' if platform == 'darwin' else 'windows'
+        block = (f"{indent}- id: {row_id}\n"
+                 f"{indent}  name: '@deepseek-ai/dsh-cua-{module}'\n")
+        if width == 8:
+            block += f'{indent}  inject: [cuaEnabled]\n'
+        block += (f"{indent}  disabled: !!js process.platform !== '{platform}'\n"
+                  f'{indent}  config:\n{indent}    agentPreset: ptc\n')
+        if width == 4:
+            block += (f'{indent}    screenshotTarget:\n{indent}      longEdge: 2048\n'
+                      f'{indent}      maxBytes: 2097152\n')
+        block = block.encode()
+        if data.count(block) != 1:
+            raise ValueError('iOS desktop declaration differs from shared input: ' + name)
+        data = data.replace(block, b'')
+    return data
+
+
 def builtin_files(prefix):
     modules = prefix / 'node_modules'
     package = modules / 'billion-context'
@@ -278,6 +327,19 @@ def specialize(expanded, out, composer, plugins_prefix):
     for name in DIAGNOSTIC_EDITS:
         data = attachments if name == ATTACHMENTS else (expanded / 'files' / name).read_bytes()
         diagnostics[name] = diagnostics_for_ios(name, data)
+    installation = (expanded / 'files' / INSTALL_MANIFEST).read_bytes()
+    if entries[INSTALL_MANIFEST]['sha256'] != composer.digest(installation) or entries[INSTALL_MANIFEST]['size'] != len(installation):
+        raise ValueError('iOS installation manifest differs from shared input')
+    diagnostics[INSTALL_MANIFEST] = builtin_installation_manifest(installation)
+    manager = (expanded / 'files' / PLUGIN_MANAGER).read_bytes()
+    if entries[PLUGIN_MANAGER]['sha256'] != composer.digest(manager) or entries[PLUGIN_MANAGER]['size'] != len(manager):
+        raise ValueError('iOS plugin manager differs from shared input')
+    diagnostics[PLUGIN_MANAGER] = github_backend_for_ios(manager)
+    for name in DESKTOP_PATCHES:
+        data = (expanded / 'files' / name).read_bytes()
+        if entries[name]['sha256'] != composer.digest(data) or entries[name]['size'] != len(data):
+            raise ValueError('iOS desktop declarations differ from shared manifest: ' + name)
+        diagnostics[name] = desktop_rows_for_ios(name, data)
     guest_spec = importlib.util.spec_from_file_location('ios_guest_specialization', Path(__file__).with_name('guest-specialization.py'))
     guest = importlib.util.module_from_spec(guest_spec)
     guest_spec.loader.exec_module(guest)
@@ -313,7 +375,7 @@ def specialize(expanded, out, composer, plugins_prefix):
     preload = "await import('../ios/boot/preload.mjs');\n" + preload.replace(plugin_preload, plugin_preload + "await import('../ios/plugins/preload.mjs');\n")
     boot_preload = 'runtime/ios/boot/preload.mjs'
     relocation[boot_preload] = (Path(__file__).resolve().parents[2] / boot_preload).read_bytes()
-    for name in ('backend.mjs', 'preload.mjs', 'builtin.mjs', 'compression.mjs'):
+    for name in ('backend.mjs', 'github-source.mjs', 'preload.mjs', 'builtin.mjs', 'compression.mjs'):
         path = 'runtime/ios/plugins/' + name
         relocation[path] = (Path(__file__).resolve().parents[2] / path).read_bytes()
     guest_preload = (Path(__file__).with_name('guest-preload.js.txt')).read_text()

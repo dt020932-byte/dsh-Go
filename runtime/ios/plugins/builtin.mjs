@@ -16,8 +16,12 @@ export async function prepareBuiltinPlugins() {
     const manifest = readProfileManifest('dsh-go-ios', dir);
     const bundles = manifest.dsh?.profile?.bundles ?? [];
     if (!Array.isArray(bundles)) throw new Error('iOS profile bundles must be an array');
-    if (bundles.includes('billion-context')) return;
-    manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: [...bundles, 'billion-context'] } };
+    // Seed once: a later deselection belongs to the user, including after reboot.
+    if (manifest.dshGoBuiltinCompression === true) return;
+    if (!bundles.includes('billion-context')) {
+      manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: [...bundles, 'billion-context'] } };
+    }
+    manifest.dshGoBuiltinCompression = true;
     await writeFileAtomic(path, JSON.stringify(manifest, null, 2) + '\n', { mode: (await stat(path)).mode & 0o777 });
   });
 }

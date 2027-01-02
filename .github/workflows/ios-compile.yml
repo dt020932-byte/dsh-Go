@@ -509,7 +509,8 @@ jobs:
           faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb  NotoSansCJK-Bold.ttc
           CHECKSUMS
           )
-          flutter test test/plugins/local_plugin_archive_test.dart
+          flutter analyze --no-pub lib/state/plugins_state.dart lib/ui/plugins/market_source_dialog.dart lib/ui/plugins/market_tab.dart lib/ui/community/community_page.dart
+          flutter test test/plugins/local_plugin_archive_test.dart test/plugins/custom_market_source_test.dart test/plugins/market_tags_and_sources_test.dart
 
       # The regression runs only on this arm64 runner's simulator, so it builds only arm64.
       # Full runs, and the compile job on main, still build both simulator architectures.

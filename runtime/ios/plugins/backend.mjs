@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { createPluginBackend } from '../../ohos/plugins/backend.mjs';
 import { parseRegistrySpec, registryError } from '../../ohos/plugins/registry.mjs';
 import { createTarDecoder } from '../../ohos/process/node_modules/modern-tar/dist/web/index.js';
+import { githubSource, githubPackage } from './github-source.mjs';
 
 const localSpec = spec => typeof spec === 'string' && isAbsolute(spec) &&
   basename(spec) === 'package.tgz' && basename(dirname(spec)).startsWith('import-') &&
@@ -63,8 +64,12 @@ async function snapshot(dir, spec, signal) {
 
 export function createIosPluginBackend({ fetchImpl = globalThis.fetch } = {}) {
   const backend = createPluginBackend({ fetchImpl });
-  async function source(dir, spec, signal) {
-    const { bytes, manifest } = await snapshot(dir, spec, signal);
+  async function source(dir, spec, options) {
+    const github = githubSource(spec);
+    const { bytes, manifest } = github
+      ? await githubPackage(github, { fetchImpl, ...options })
+      : await snapshot(dir, spec, options.signal);
+    parseRegistrySpec(manifest.name);
     const digest = createHash('sha512').update(bytes).digest('base64');
     const origin = 'https://dsh-go-local.invalid';
     const archiveUrl = `${origin}/package.tgz`;
@@ -82,15 +87,15 @@ export function createIosPluginBackend({ fetchImpl = globalThis.fetch } = {}) {
   }
   return {
     ...backend,
-    accepts(spec) { return localSpec(spec) || backend.accepts(spec); },
+    accepts(spec) { return localSpec(spec) || !!githubSource(spec) || backend.accepts(spec); },
     async view(dir, spec, options) {
-      if (!localSpec(spec)) return backend.view(dir, spec, options);
-      const local = await source(dir, spec, options.signal);
+      if (!localSpec(spec) && !githubSource(spec)) return backend.view(dir, spec, options);
+      const local = await source(dir, spec, options);
       return local.backend.view(dir, local.spec, options);
     },
     async run(context, args, options) {
-      if (args[0] !== 'add' || !localSpec(args[1])) return backend.run(context, args, options);
-      const local = await source(context.dir, args[1], options.signal);
+      if (args[0] !== 'add' || (!localSpec(args[1]) && !githubSource(args[1]))) return backend.run(context, args, options);
+      const local = await source(context.dir, args[1], options);
       return local.backend.run(context, [args[0], local.spec, ...args.slice(2)], options);
     },
   };

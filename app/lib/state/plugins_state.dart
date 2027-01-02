@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
@@ -30,6 +31,7 @@ import 'engine_error_text.dart';
 import 'hosts_state.dart';
 
 part 'plugins/plugin_market.dart';
+part 'plugins/plugin_market_sources.dart';
 part 'plugins/installed_plugins.dart';
 part 'plugins/plugin_failures.dart';
 part 'plugins/plugin_install_queue.dart';

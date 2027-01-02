@@ -17,6 +17,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'engagement_widgets.dart';
 import 'market_widgets.dart';
+import 'market_source_dialog.dart';
 import 'plugin_detail_sheet.dart';
 import 'plugin_widgets.dart';
 import 'plugins_screen.dart';
@@ -260,7 +261,8 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
     final controller = ref.read(marketBrowseProvider.notifier);
 
     String sourceLabel(CommunityMarketSource s) =>
-        s.id == CommunityMarketSourceId.dshMarketPro ? l10n.marketSourcePro : l10n.marketSourceDshfind;
+        s.isCustom ? s.canonicalUrl.host :
+        (s.id == CommunityMarketSourceId.dshMarketPro ? l10n.marketSourcePro : l10n.marketSourceDshfind);
 
     final sourceBar = SliverToBoxAdapter(
       child: Row(
@@ -269,6 +271,8 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             child: _ChipBar(
               padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
               children: [
+                if (source.isCustom)
+                  _FilterChip(label: sourceLabel(source), selected: true, onSelected: () {}),
                 for (final preset in CommunityMarketSource.presets)
                   _FilterChip(
                     label: sourceLabel(preset),
@@ -277,6 +281,16 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
                   ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: l10n.enginePluginIndexSources,
+            icon: const Icon(AppIcons.settings),
+            onPressed: () async {
+              final selected = await showMarketSourceDialog(context, source);
+              if (selected != null && mounted) {
+                await ref.read(communityMarketSourceProvider.notifier).select(selected);
+              }
+            },
           ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -433,9 +447,10 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
               child: Text(
-                source.id == CommunityMarketSourceId.dshMarketPro
-                    ? l10n.marketSourceNotePro
-                    : l10n.marketSourceNoteDshfind,
+                source.isCustom ? source.canonicalUrl.toString() :
+                    (source.id == CommunityMarketSourceId.dshMarketPro
+                        ? l10n.marketSourceNotePro
+                        : l10n.marketSourceNoteDshfind),
                 style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary, height: 1.55),
               ),
             ),

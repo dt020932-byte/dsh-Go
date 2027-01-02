@@ -1,102 +1,5 @@
 part of '../plugins_state.dart';
 
-// ── Community market sources ─────────────────────────────────────────────────
-
-/// Built-in third-party discovery sources shown under 「社区目录」.
-enum CommunityMarketSourceId { dshMarketPro, dshfind }
-
-/// One community discovery source and its ordered fallback mirrors.
-class CommunityMarketSource {
-  const CommunityMarketSource({
-    required this.id,
-    required this.storageKey,
-    required this.urls,
-  });
-
-  final CommunityMarketSourceId id;
-
-  /// Stable id persisted in SharedPreferences and used for cache filenames.
-  final String storageKey;
-
-  /// Primary index URL followed by mirrors tried in order on failure.
-  final List<Uri> urls;
-
-  Uri get canonicalUrl => urls.first;
-
-  CommunityMarketSource get alternate => id == CommunityMarketSourceId.dshMarketPro ? dshfind : dshMarketPro;
-
-  static final dshMarketPro = CommunityMarketSource(
-    id: CommunityMarketSourceId.dshMarketPro,
-    storageKey: 'dsh-market-pro',
-    urls: [
-      Uri.parse(dshMarketProIndexUrl),
-      Uri.parse('https://fastly.jsdelivr.net/gh/bruc3van/awesome-dsh-plugin-pro@main/data/dsh-market-index.json'),
-      Uri.parse('https://cdn.jsdelivr.net/gh/bruc3van/awesome-dsh-plugin-pro@main/data/dsh-market-index.json'),
-      Uri.parse('https://bruc3van.com/dsh-plugins/index.json'),
-    ],
-  );
-
-  static final dshfind = CommunityMarketSource(
-    id: CommunityMarketSourceId.dshfind,
-    storageKey: 'dshfind',
-    urls: [Uri.parse(dshfindIndexUrl)],
-  );
-
-  static final List<CommunityMarketSource> presets = [dshMarketPro, dshfind];
-
-  static CommunityMarketSource byId(CommunityMarketSourceId id) => switch (id) {
-    CommunityMarketSourceId.dshMarketPro => dshMarketPro,
-    CommunityMarketSourceId.dshfind => dshfind,
-  };
-
-  static CommunityMarketSource? fromStorageKey(String? key) => switch (key) {
-    'dsh-market-pro' => dshMarketPro,
-    'dshfind' => dshfind,
-    _ => null,
-  };
-}
-
-/// SharedPreferences key storing the user's chosen community discovery source.
-const communityMarketSourceKey = 'market.community.source';
-
-class CommunityMarketSourceController extends Notifier<CommunityMarketSource> {
-  bool _selectedByUser = false;
-
-  @override
-  CommunityMarketSource build() {
-    _selectedByUser = false;
-    unawaited(_load());
-    return CommunityMarketSource.dshMarketPro;
-  }
-
-  Future<void> _load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = CommunityMarketSource.fromStorageKey(prefs.getString(communityMarketSourceKey));
-      if (saved != null && ref.mounted && !_selectedByUser && state.id != saved.id) {
-        state = saved;
-      }
-    } catch (_) {
-      // No preferences backend: stay on the default source for this run.
-    }
-  }
-
-  Future<void> select(CommunityMarketSource source) async {
-    _selectedByUser = true;
-    if (state.id != source.id) state = source;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(communityMarketSourceKey, source.storageKey);
-    } catch (_) {
-      // In-memory selection still takes effect when preferences aren't writable.
-    }
-  }
-}
-
-final communityMarketSourceProvider = NotifierProvider<CommunityMarketSourceController, CommunityMarketSource>(
-  CommunityMarketSourceController.new,
-);
-
 // ── Market index & file fetch ────────────────────────────────────────────────
 
 typedef MarketIndexFetcher = Future<MarketIndex> Function(Uri url);
@@ -206,10 +109,10 @@ class FileCommunityMarketCache implements CommunityMarketCache {
   }
 
   File _bodyFile(Directory dir, CommunityMarketSourceId id) =>
-      File('${dir.path}/${CommunityMarketSource.byId(id).storageKey}.index.json');
+      File('${dir.path}/${id.cacheKey}.index.json');
 
   File _metaFile(Directory dir, CommunityMarketSourceId id) =>
-      File('${dir.path}/${CommunityMarketSource.byId(id).storageKey}.meta.json');
+      File('${dir.path}/${id.cacheKey}.meta.json');
 
   @override
   Future<CommunityMarketCopy?> read(CommunityMarketSourceId id) async {

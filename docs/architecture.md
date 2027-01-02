@@ -125,7 +125,9 @@ app/lib/main.dart (帧探针 -> 并行加载语言/LaunchController/LocalPaths -
   - **iOS 专有**：`dsh/guest`（+ `/events`）、`dsh/phone_link`（+ `/events`）、`dsh/startup`（以及 `dsh/phone` 子集）。
   - **HarmonyOS 专有**：`dsh/attachment-files`、`dsh/authorized-workspaces`、`dsh/paste`、`dsh/secrets`、`dsh/streaming_asr`。
 
-iOS 的专属预加载由 `tooling/ios/specialize-runtime.py` 装配：`runtime/ios/boot/preload.mjs` 在 DSH 就绪后提前落盘 Node 编译缓存；`runtime/ios/plugins/builtin.mjs` 为 web profile 默认加入锁定的 billion-context，`compression.mjs` 将已发布适配器连接到同进程的压缩引擎。依赖锁在 `tooling/ios/plugins/`，普通运行不执行 npm 安装。安全 profile 不加入该插件。前后台生命周期重复观察去重，只有已就绪监听器连续拒绝连接才触发重启，临时连接中断保留引擎。
+iOS 的专属预加载由 `tooling/ios/specialize-runtime.py` 装配：`runtime/ios/boot/preload.mjs` 在 DSH 就绪后提前落盘 Node 编译缓存；`runtime/ios/plugins/builtin.mjs` 仅首次为 web profile 加入锁定的 billion-context 并记录初始化，后续保留禁用选择；装配器将其登记为 DSH 安装依赖，保证运行时可以导入插件；移除 iOS 不可用的 macOS/Windows CUA 声明，避免缺失可选模块阻断插件配置归属检查。`compression.mjs` 将已发布适配器连接到同进程的压缩引擎。依赖锁在 `tooling/ios/plugins/`，普通运行不执行 npm 安装。安全 profile 不加入该插件。前后台生命周期重复观察去重，只有已就绪监听器连续拒绝连接才触发重启，临时连接中断保留引擎。
+
+可选的私用版由 `tooling/ios/bundle-private-plugin.py` 从未签名 IPA 单独生成。脚本按原始字节打包 TGZ 并重建运行时清单。设备首次启动本机 web 引擎时，`runtime/ios/plugins/bundled-archive.mjs` 通过现有安装后端校验并启用插件。安装记录与配置一起提交，保留用户之后的禁用或卸载选择。普通 IPA 不含此启动步骤。`tooling/ios/test-plugin-runtime.py` 在可丢弃运行时副本上，仅以合成包验证安装、组件开关、配置读写与重启保留；不代替真机。
 
 本地插件导入由 `app/lib/state/plugins/local_plugin_archive.dart` 按 gzip/tar 内容识别，接受根目录、单层包目录和 `./` 前缀，仅规范化暂存副本为 npm 的 `package/` 布局。压缩上限 64 MiB、展开上限 128 MiB，缺少 `dsh.bundle` 独立提示；引擎端继续验证依赖、安装脚本和原生文件。
 
@@ -266,6 +268,10 @@ iOS 本地插件入口位于 `app/lib/ui/plugins/plugins_screen.dart`，复用 `
 这条垂线的定向验证需要准备好的 `DSH_PREFIX` 和真实 `PNPM_BIN`：`node --expose-internals --test runtime/tests/plugin-update-*.test.mjs` 通过私有 registry 驱动真实包安装与 Loader/HMR；`runtime/tests/plugin-manager-cancel-tree-confirmation/run.py --prefix <runtime> --out <evidence>` 使用真实 Token、Connection、Gateway 与操作服务，但包管理进程是受控测试程序，用于验证取消、恢复和进程组边界。
 
 Fork 的双端 Alpha 构建通过 `app/pubspec.yaml` 与 `app/lib/state/app_info.dart` 统一应用内版本。Android 工作流使用可覆盖的 `TERMUX_REPO`、`UBUNTU_MIRROR`、`UBUNTU_ARCHIVE_ARM64`、`UBUNTU_ARCHIVE_AMD64`、`NODE_MIRROR` 与 `NPM_REGISTRY` 获取锁定的运行时依赖；云端优先使用 Ubuntu、Node.js 与 npm 官方源，保留原文件完整性校验。iOS 归档保留数字系统版本，通过 `DSH_APP_VERSION` 注入完整预发行版本，并写入 `DSHAppVersion` 元数据。
+
+社区插件目录的预设与自定义索引选择由 `app/lib/state/plugins/plugin_market_sources.dart` 持久化；`app/lib/ui/plugins/market_source_dialog.dart` 提供 HTTP(S) 索引地址的添加、修改与删除。目录继续复用 format-1 解析与安装目标，每个完整地址独立缓存和 ETag，切换源不混用离线目录。回归入口为 `app/test/plugins/custom_market_source_test.dart`。
+
+iOS 的 GitHub 目录条目由 `runtime/ios/plugins/github-source.mjs` 下载指定 40 位提交的源码归档，支持目录条目的包子路径，并转成现有纯 JS 安装器的数据源。`tooling/ios/specialize-runtime.py` 仅在 iOS 的后端明确接受该地址时跳过上游 Git 命令探测；其他平台保持原有行为。验证：`DSH_PREFIX=<已展开的公开测试引擎 files 目录> node --test runtime/tests/ios/github-plugin-source.test.mjs runtime/tests/ios/local-plugin-import.test.mjs`，覆盖真实插件管理器的安装、启用与重启。
 
 ## 4. 架构护栏、生成链与 CI 分工
 
